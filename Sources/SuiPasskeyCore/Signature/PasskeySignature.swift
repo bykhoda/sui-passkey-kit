@@ -103,8 +103,8 @@ public struct PasskeySignature: Equatable, Sendable {
         let clientDataBytes = Data(clientDataJSON.utf8)
         let clientData = try CollectedClientData(json: clientDataBytes)
         try clientData.validate(ceremony: .authentication, expectedChallenge: challenge)
-        let signedMessage = authenticatorData + Data(SHA256.hash(data: clientDataBytes))
-        guard publicKey.isValidSignature(signature, for: signedMessage) else {
+        let signedMessage = WebAuthnSignedMessage(authenticatorData: authenticatorData, clientDataJSON: clientDataBytes)
+        guard publicKey.isValidSignature(signature, for: signedMessage.rawValue) else {
             throw .invalidSignature
         }
     }

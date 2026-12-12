@@ -13,6 +13,7 @@ Every ceremony is verified before its result is used: the relying party, user pr
 ### Accounts
 
 - ``PasskeyRegistrar``
+- ``PasskeyAccountRecoverer``
 - ``PasskeyPersistenceError``
 - ``PasskeyAccount``
 - ``PasskeyAccountStore``

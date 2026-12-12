@@ -26,7 +26,11 @@
       "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"aGGORQHfI38pPxG-8lza_mWZID5_0NlOKRBfUvdNGug\",\"origin\":\"https://example.com\",\"crossOrigin\":false}",
       "derSignature": "304402202f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f87402202e23fd4daba9777559a7c2c35d3ff5cc7cb2cfd594fa4e4def11d84cb272caf5",
       "normalizedSignature": "2f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f8742e23fd4daba9777559a7c2c35d3ff5cc7cb2cfd594fa4e4def11d84cb272caf5",
-      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJhR0dPUlFIZkkzOHBQeEctOGx6YV9tV1pJRDVfME5sT0tSQmZVdmROR3VnIiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAi8YlQFgMb53M8toBKs42jywCtTbVbNthamCdfstpfh0LiP9Taupd3VZp8LDXT/1zHyyz9WU+k5N7xHYTLJyyvUDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU="
+      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJhR0dPUlFIZkkzOHBQeEctOGx6YV9tV1pJRDVfME5sT0tSQmZVdmROR3VnIiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAi8YlQFgMb53M8toBKs42jywCtTbVbNthamCdfstpfh0LiP9Taupd3VZp8LDXT/1zHyyz9WU+k5N7xHYTLJyyvUDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU=",
+      "recoveryCandidates": [
+        "02a6550d272c2b2ffc46663364fa0784d4b79b26b9c33b9db87730791c255fc877",
+        "037adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b5"
+      ]
     },
     {
       "name": "transactionHighS",
@@ -38,7 +42,11 @@
       "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"aGGORQHfI38pPxG-8lza_mWZID5_0NlOKRBfUvdNGug\",\"origin\":\"https://example.com\",\"crossOrigin\":false}",
       "derSignature": "304502202f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f874022100d1dc02b15456888ba6583d3ca2c00a3340342ad8121d503704a7f27649f05a5c",
       "normalizedSignature": "2f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f8742e23fd4daba9777559a7c2c35d3ff5cc7cb2cfd594fa4e4def11d84cb272caf5",
-      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJhR0dPUlFIZkkzOHBQeEctOGx6YV9tV1pJRDVfME5sT0tSQmZVdmROR3VnIiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAi8YlQFgMb53M8toBKs42jywCtTbVbNthamCdfstpfh0LiP9Taupd3VZp8LDXT/1zHyyz9WU+k5N7xHYTLJyyvUDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU="
+      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJhR0dPUlFIZkkzOHBQeEctOGx6YV9tV1pJRDVfME5sT0tSQmZVdmROR3VnIiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAi8YlQFgMb53M8toBKs42jywCtTbVbNthamCdfstpfh0LiP9Taupd3VZp8LDXT/1zHyyz9WU+k5N7xHYTLJyyvUDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU=",
+      "recoveryCandidates": [
+        "02a6550d272c2b2ffc46663364fa0784d4b79b26b9c33b9db87730791c255fc877",
+        "037adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b5"
+      ]
     },
     {
       "name": "personalMessage",
@@ -50,7 +58,11 @@
       "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"Wld8QWpiyzTNBrsI79K_TaBAsAenH95nGvH-hh699w8\",\"origin\":\"https://example.com\",\"crossOrigin\":false}",
       "derSignature": "304502204ba7d900aee6f7da7c5d14abd630e63039a2f25198ef263e8f8f9cf54c736c21022100a8d3cc4a2bc6f5e58ab4b1fe5d8b49a21ae5fac93cd54313cd25861e7936e099",
       "normalizedSignature": "4ba7d900aee6f7da7c5d14abd630e63039a2f25198ef263e8f8f9cf54c736c21572c33b4d4390a1b754b4e01a274b65da200ffe46a425b71269444a4832c44b8",
-      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJXbGQ4UVdwaXl6VE5CcnNJNzlLX1RhQkFzQWVuSDk1bkd2SC1oaDY5OXc4Iiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAkun2QCu5vfafF0Uq9Yw5jA5ovJRmO8mPo+PnPVMc2whVywztNQ5Cht1S04BonS2XaIA/+RqQltxJpREpIMsRLgDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU="
+      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJXbGQ4UVdwaXl6VE5CcnNJNzlLX1RhQkFzQWVuSDk1bkd2SC1oaDY5OXc4Iiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAkun2QCu5vfafF0Uq9Yw5jA5ovJRmO8mPo+PnPVMc2whVywztNQ5Cht1S04BonS2XaIA/+RqQltxJpREpIMsRLgDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU=",
+      "recoveryCandidates": [
+        "0222ec3cbd1ed7ff2782b374da0ae75e9702227b46b1bb87d46deb728f0d38d3e0",
+        "037adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b5"
+      ]
     }
   ],
   "blake2b": [

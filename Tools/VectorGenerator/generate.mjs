@@ -2,11 +2,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { bcs, toBase64 } from '@mysten/bcs';
 import { messageWithIntent } from '@mysten/sui/cryptography';
-import { PasskeyKeypair, PasskeyPublicKey } from '@mysten/sui/keypairs/passkey';
+import { PasskeyKeypair, PasskeyPublicKey, findCommonPublicKey } from '@mysten/sui/keypairs/passkey';
 import { p256 } from '@noble/curves/nist.js';
 import { blake2b } from '@noble/hashes/blake2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, concatBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 
 const RELYING_PARTY_ID = 'example.com';
 const ORIGIN = 'https://example.com';
@@ -107,6 +107,11 @@ const signingCase = async (name, intentScope, payload, signerMethod, forceHighS)
     : await publicKey.verifyTransaction(payload, signature);
   if (!verified) throw new Error(`TS SDK rejected ${name}`);
 
+  const recoveryCandidates = await PasskeyKeypair.signAndRecover(provider, digest);
+  if (!recoveryCandidates.some((candidate) => candidate.equals(publicKey))) {
+    throw new Error(`TS SDK did not recover the signer of ${name}`);
+  }
+
   return {
     name,
     intentScope,
@@ -118,6 +123,7 @@ const signingCase = async (name, intentScope, payload, signerMethod, forceHighS)
     derSignature: hex(assertion.derSignature),
     normalizedSignature: hex(assertion.lowSCompact),
     serializedSignature: signature,
+    recoveryCandidates: recoveryCandidates.map((candidate) => hex(candidate.toRawBytes())).sort(),
   };
 };
 
@@ -126,6 +132,16 @@ const personalMessage = utf8ToBytes('Hello from SuiPasskeyKit');
 
 const blake2bInputs = ['', 'abc', 'The quick brown fox jumps over the lazy dog'];
 const longInput = new Uint8Array(1000).map((_, index) => index & 0xff);
+
+const signing = [
+  await signingCase('transactionLowS', 'TransactionData', transactionBytes, 'signTransaction', false),
+  await signingCase('transactionHighS', 'TransactionData', transactionBytes, 'signTransaction', true),
+  await signingCase('personalMessage', 'PersonalMessage', personalMessage, 'signPersonalMessage', true),
+];
+
+const candidateKeys = (vector) => vector.recoveryCandidates.map((candidate) => new PasskeyPublicKey(hexToBytes(candidate)));
+const recoveredKey = findCommonPublicKey(candidateKeys(signing[0]), candidateKeys(signing[2]));
+if (hex(recoveredKey.toRawBytes()) !== hex(compressed)) throw new Error('TS SDK recovered a different key');
 
 const vectors = {
   generator: '@mysten/sui 3.1.2',
@@ -144,11 +160,7 @@ const vectors = {
     challenge: hex(registrationChallenge),
     clientDataJSON: registrationClientDataJSON,
   },
-  signing: [
-    await signingCase('transactionLowS', 'TransactionData', transactionBytes, 'signTransaction', false),
-    await signingCase('transactionHighS', 'TransactionData', transactionBytes, 'signTransaction', true),
-    await signingCase('personalMessage', 'PersonalMessage', personalMessage, 'signPersonalMessage', true),
-  ],
+  signing,
   blake2b: [
     ...blake2bInputs.map((input) => ({ input: hex(utf8ToBytes(input)), outputLength: 32, digest: hex(blake2b(utf8ToBytes(input), { dkLen: 32 })) })),
     { input: hex(longInput), outputLength: 32, digest: hex(blake2b(longInput, { dkLen: 32 })) },
