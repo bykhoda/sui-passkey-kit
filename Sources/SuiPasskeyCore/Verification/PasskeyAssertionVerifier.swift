@@ -2,12 +2,22 @@ import Foundation
 
 /// Validates an assertion ceremony and converts it into a Sui passkey signature.
 public struct PasskeyAssertionVerifier: Sendable {
+    /// The domain the passkey must be bound to.
     public let relyingPartyID: String
 
     public init(relyingPartyID: String) {
         self.relyingPartyID = relyingPartyID
     }
 
+    /// Checks the relying party, user presence and verification, the challenge and the signature of `assertion`.
+    ///
+    /// The caller is responsible for checking that the assertion comes from the expected credential.
+    ///
+    /// - Parameters:
+    ///   - assertion: The result of the assertion ceremony.
+    ///   - challenge: The challenge issued for the ceremony, usually ``IntentMessage/digest``.
+    ///   - publicKey: The public key stored for the credential at registration.
+    /// - Returns: The signature in the form Sui expects, with its ECDSA signature normalized to low-S.
     public func verify(
         _ assertion: PasskeyAssertion,
         challenge: Data,

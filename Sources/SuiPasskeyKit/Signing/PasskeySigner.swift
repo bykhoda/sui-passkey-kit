@@ -2,6 +2,7 @@ import Foundation
 
 /// Signs Sui transactions and personal messages with a passkey account.
 public struct PasskeySigner: Sendable {
+    /// The account whose passkey signs.
     public let account: PasskeyAccount
 
     private let authenticator: any PasskeyAuthenticating

@@ -6,6 +6,7 @@ internal import SuiFoundation
 /// Every instance with the same service and access group reads and writes the same items, so the Keychain
 /// itself is the single source of truth and instances never overwrite each other's accounts.
 public actor KeychainPasskeyAccountStore: PasskeyAccountStore {
+    /// The Keychain service used when none is given.
     public static let defaultService = "io.github.bykhoda.SuiPasskeyKit"
 
     private let service: String
@@ -45,6 +46,7 @@ public actor KeychainPasskeyAccountStore: PasskeyAccountStore {
         try keychain.write(record, service: service, account: account.credentialID.base64URLEncodedString())
     }
 
+    /// Removes the account stored for `credentialID`, including a record that can no longer be read.
     public func removeAccount(credentialID: Data) throws {
         try keychain.delete(service: service, account: credentialID.base64URLEncodedString())
     }

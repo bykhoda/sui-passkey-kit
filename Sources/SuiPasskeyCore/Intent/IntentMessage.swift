@@ -7,7 +7,9 @@ public struct IntentMessage: Equatable, Sendable {
     private static let applicationID: UInt8 = 0
     private static let digestLength = 32
 
+    /// What the message authorizes, such as a transaction or a personal message.
     public let scope: IntentScope
+    /// The BCS-serialized payload that follows the intent.
     public let value: Data
 
     private init(scope: IntentScope, value: Data) {
@@ -27,6 +29,7 @@ public struct IntentMessage: Equatable, Sendable {
         return IntentMessage(scope: .personalMessage, value: encoder.data)
     }
 
+    /// The intent bytes followed by the payload, as hashed into ``digest``.
     public var serializedRepresentation: Data {
         Data([scope.rawValue, Self.intentVersion, Self.applicationID]) + value
     }

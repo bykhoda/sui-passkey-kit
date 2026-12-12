@@ -9,7 +9,9 @@ import Foundation
 public struct PasskeySignature: Equatable, Sendable {
     private static let userSignatureLength = 1 + P256LowSSignature.length + PasskeyPublicKey.compressedLength
 
+    /// The WebAuthn authenticator data that the passkey signed.
     public let authenticatorData: Data
+    /// The WebAuthn client data whose challenge is the intent digest.
     public let clientDataJSON: String
     /// The key that produced the signature, as carried inside it. Untrusted until checked against the expected signer.
     public let publicKey: PasskeyPublicKey

@@ -10,14 +10,14 @@
 Seedless Sui accounts on Apple platforms. SuiPasskeyKit implements the Sui passkey signature scheme ([SIP-9](https://github.com/sui-foundation/sips/blob/main/sips/sip-9.md)) natively in Swift: users create an account and approve transactions with Face ID or Touch ID, while the private key stays in the system passkey store and is never exposed to the app.
 
 - **Zero dependencies.** CryptoKit, AuthenticationServices and Security only. BLAKE2b, BCS and CBOR are implemented in the package.
-- **Byte-for-byte compatible.** Every signature is checked against vectors produced by the official `@mysten/sui` TypeScript SDK.
+- **Byte-for-byte compatible.** Addresses, intent digests, BCS, BLAKE2b and serialized signatures are tested against vectors produced by the official `@mysten/sui` TypeScript SDK.
 - **Verified before use.** Registration and assertion ceremonies are validated and signatures are verified locally before they are returned.
 - **Swift 6 strict concurrency.** Sendable value types, actors and `async`/`await` throughout.
 
 ## Requirements
 
 - iOS 16, macOS 13 or visionOS 1
-- Swift 6 / Xcode 16
+- Xcode 16.4 or later
 - An associated domain that serves `webcredentials` for your app
 
 ## Installation
@@ -102,10 +102,10 @@ graph TD
 | Module | Responsibility |
 | --- | --- |
 | `SuiFoundation` | BLAKE2b, BCS and base64url primitives |
-| `SuiPasskeyCore` | WebAuthn parsing, intent messages, SIP-9 encoding and ceremony verification. Pure and platform-independent. |
+| `SuiPasskeyCore` | WebAuthn parsing, intent messages, SIP-9 encoding and ceremony verification, using Foundation and CryptoKit only |
 | `SuiPasskeyKit` | `PlatformPasskeyAuthenticator`, `PasskeyRegistrar`, `PasskeySigner` and the Keychain account store |
 
-Every dependency is injected through a protocol (`PasskeyAuthenticating`, `PasskeyAccountStore`), so the signing flow can run against a hardware key, a remote authenticator or a test double without changes.
+The registrar and the signer depend on protocols (`PasskeyAuthenticating`, `PasskeyAccountStore`) rather than on AuthenticationServices and the Keychain, so they run unchanged against another authenticator, another store or a test double.
 
 ## Security model
 
@@ -117,7 +117,13 @@ For every ceremony SuiPasskeyKit checks that:
 - the assertion comes from the account's credential;
 - the ECDSA signature verifies against the account's public key, normalized to low-S as Sui requires.
 
-Attestation statements are not verified: platform passkeys use the `none` format, and a self-custodial wallet trusts the device that created the key.
+Attestation statements are not verified: registration requests no attestation, platform passkeys use the `none` format, and a self-custodial wallet trusts the device that created the key.
+
+### Limitations
+
+- The client data origin is not compared. AuthenticationServices builds the client data itself and the relying party ID hash already binds the ceremony to your domain; a server that verifies assertions from browsers must check the origin on its own.
+- `PasskeySignature.verify(_:signer:)` mirrors a Sui validator, which does not know the relying party, so it checks the challenge, the signer and the signature but not the relying party or the flags. Use `PasskeyAssertionVerifier` for a ceremony you started.
+- A passkey's public key is only returned at registration. `KeychainPasskeyAccountStore` syncs accounts through iCloud Keychain by default, like the passkeys themselves; with sync turned off, a passkey used on a new device has no account until its key is recovered.
 
 ## Testing
 
@@ -139,12 +145,13 @@ Test doubles live in `SuiPasskeyTestSupport` and keep distinct roles: a stub ret
 make bootstrap   # install the pre-commit and commit-msg hooks
 make lint        # SwiftLint in strict mode
 make test        # Swift Testing suite
+make coverage    # tests with a line coverage report
 make vectors     # regenerate conformance vectors with @mysten/sui
 ```
 
-The hooks lint staged Swift files and enforce [Conventional Commits](https://www.conventionalcommits.org). CI runs the same checks on every pull request, together with tests under the thread and address sanitizers, builds for iOS and macOS, and a DocC build with warnings treated as errors.
+The hooks lint staged Swift files and enforce [Conventional Commits](https://www.conventionalcommits.org). CI runs the same checks on every pull request, together with tests on the oldest and newest supported Xcode with a coverage report, tests under the thread and address sanitizers, builds for iOS, macOS and visionOS, and a DocC build with warnings treated as errors. Actions are pinned to commit SHAs.
 
-Releases are automated with release-please: merging its release pull request tags a semantic version, publishes a GitHub release with notes generated from the commit history and deploys the documentation to GitHub Pages.
+Releases are automated with release-please once CI passes on `main`: merging its release pull request tags a semantic version, publishes a GitHub release with notes generated from the commit history and deploys the documentation to GitHub Pages.
 
 ## Roadmap
 
