@@ -1,0 +1,60 @@
+included:
+  - Sources
+  - Tests
+
+excluded:
+  - .build
+  - Tools
+
+opt_in_rules:
+  - closure_spacing
+  - collection_alignment
+  - contains_over_first_not_nil
+  - empty_count
+  - empty_string
+  - explicit_init
+  - fatal_error_message
+  - first_where
+  - force_unwrapping
+  - identical_operands
+  - implicit_return
+  - last_where
+  - modifier_order
+  - multiline_parameters
+  - operator_usage_whitespace
+  - prefer_self_type_over_type_of_self
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - vertical_whitespace_closing_braces
+
+disabled_rules:
+  - todo
+
+trailing_comma:
+  mandatory_comma: true
+
+cyclomatic_complexity:
+  ignores_case_statements: true
+
+line_length:
+  warning: 140
+  error: 160
+  ignores_comments: true
+
+identifier_name:
+  excluded:
+    - id
+    - x
+    - y
+    - a
+    - b
+    - c
+    - d
+
+type_body_length:
+  warning: 300
+
+file_length:
+  warning: 400
