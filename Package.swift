@@ -11,6 +11,16 @@ let package = Package(
     ],
     targets: [
         .target(name: "SuiFoundation"),
+        .target(
+            name: "SuiPasskeyTestSupport",
+            dependencies: ["SuiFoundation"],
+            path: "Tests/SuiPasskeyTestSupport",
+            resources: [.process("Fixtures")]
+        ),
+        .testTarget(
+            name: "SuiFoundationTests",
+            dependencies: ["SuiFoundation", "SuiPasskeyTestSupport"]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -1,0 +1,117 @@
+{
+  "generator": "@mysten/sui 3.1.2",
+  "relyingPartyID": "example.com",
+  "origin": "https://example.com",
+  "credentialID": "f3a0e3d02088d474b215cc96ac8fbbb4",
+  "publicKey": {
+    "compressed": "037adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b5",
+    "uncompressed": "047adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b564fbd593dafbdd9fa116d80f3388c86bfb3138f03b7c122c8e944d565d9714ef",
+    "suiAddress": "0xc81b4440a6382031da442825fb645034d904cb4cd5e06d372df5640078500f66"
+  },
+  "registration": {
+    "authenticatorData": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce19474500000000000000000000000000000000000000000010f3a0e3d02088d474b215cc96ac8fbbb4a50102032620012158207adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b522582064fbd593dafbdd9fa116d80f3388c86bfb3138f03b7c122c8e944d565d9714ef",
+    "attestationObject": "a363666d74646e6f6e656761747453746d74a06861757468446174615894a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce19474500000000000000000000000000000000000000000010f3a0e3d02088d474b215cc96ac8fbbb4a50102032620012158207adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b522582064fbd593dafbdd9fa116d80f3388c86bfb3138f03b7c122c8e944d565d9714ef",
+    "coseKey": "a50102032620012158207adc9c83ea9c095f914e2427df969d5ef76fa66fd68011f9ef46e3f9df21d5b522582064fbd593dafbdd9fa116d80f3388c86bfb3138f03b7c122c8e944d565d9714ef",
+    "challenge": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "clientDataJSON": "{\"type\":\"webauthn.create\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"origin\":\"https://example.com\",\"crossOrigin\":false}"
+  },
+  "signing": [
+    {
+      "name": "transactionLowS",
+      "intentScope": "TransactionData",
+      "payload": "91f0e7159da2067f58409cc8129457d810bf124dfaa3646a4551c1ca6048362a045ef594d81d2f2134d61151ed71260d8f79e657c7cb6ed1d8936885320174090ab25f3049004ce5969100672c92a2768481db2abf7e0267a3b0828a639d5f75",
+      "intentMessage": "00000091f0e7159da2067f58409cc8129457d810bf124dfaa3646a4551c1ca6048362a045ef594d81d2f2134d61151ed71260d8f79e657c7cb6ed1d8936885320174090ab25f3049004ce5969100672c92a2768481db2abf7e0267a3b0828a639d5f75",
+      "digest": "68618e4501df237f293f11bef25cdafe6599203e7fd0d94e29105f52f74d1ae8",
+      "authenticatorData": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce19470500000001",
+      "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"aGGORQHfI38pPxG-8lza_mWZID5_0NlOKRBfUvdNGug\",\"origin\":\"https://example.com\",\"crossOrigin\":false}",
+      "derSignature": "304402202f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f87402202e23fd4daba9777559a7c2c35d3ff5cc7cb2cfd594fa4e4def11d84cb272caf5",
+      "normalizedSignature": "2f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f8742e23fd4daba9777559a7c2c35d3ff5cc7cb2cfd594fa4e4def11d84cb272caf5",
+      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJhR0dPUlFIZkkzOHBQeEctOGx6YV9tV1pJRDVfME5sT0tSQmZVdmROR3VnIiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAi8YlQFgMb53M8toBKs42jywCtTbVbNthamCdfstpfh0LiP9Taupd3VZp8LDXT/1zHyyz9WU+k5N7xHYTLJyyvUDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU="
+    },
+    {
+      "name": "transactionHighS",
+      "intentScope": "TransactionData",
+      "payload": "91f0e7159da2067f58409cc8129457d810bf124dfaa3646a4551c1ca6048362a045ef594d81d2f2134d61151ed71260d8f79e657c7cb6ed1d8936885320174090ab25f3049004ce5969100672c92a2768481db2abf7e0267a3b0828a639d5f75",
+      "intentMessage": "00000091f0e7159da2067f58409cc8129457d810bf124dfaa3646a4551c1ca6048362a045ef594d81d2f2134d61151ed71260d8f79e657c7cb6ed1d8936885320174090ab25f3049004ce5969100672c92a2768481db2abf7e0267a3b0828a639d5f75",
+      "digest": "68618e4501df237f293f11bef25cdafe6599203e7fd0d94e29105f52f74d1ae8",
+      "authenticatorData": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce19470500000001",
+      "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"aGGORQHfI38pPxG-8lza_mWZID5_0NlOKRBfUvdNGug\",\"origin\":\"https://example.com\",\"crossOrigin\":false}",
+      "derSignature": "304502202f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f874022100d1dc02b15456888ba6583d3ca2c00a3340342ad8121d503704a7f27649f05a5c",
+      "normalizedSignature": "2f1895016031be7733cb6804ab38da3cb00ad4db55b36d85a98275fb2da5f8742e23fd4daba9777559a7c2c35d3ff5cc7cb2cfd594fa4e4def11d84cb272caf5",
+      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJhR0dPUlFIZkkzOHBQeEctOGx6YV9tV1pJRDVfME5sT0tSQmZVdmROR3VnIiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAi8YlQFgMb53M8toBKs42jywCtTbVbNthamCdfstpfh0LiP9Taupd3VZp8LDXT/1zHyyz9WU+k5N7xHYTLJyyvUDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU="
+    },
+    {
+      "name": "personalMessage",
+      "intentScope": "PersonalMessage",
+      "payload": "48656c6c6f2066726f6d20537569506173736b65794b6974",
+      "intentMessage": "0300001848656c6c6f2066726f6d20537569506173736b65794b6974",
+      "digest": "5a577c416a62cb34cd06bb08efd2bf4da040b007a71fde671af1fe861ebdf70f",
+      "authenticatorData": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce19470500000001",
+      "clientDataJSON": "{\"type\":\"webauthn.get\",\"challenge\":\"Wld8QWpiyzTNBrsI79K_TaBAsAenH95nGvH-hh699w8\",\"origin\":\"https://example.com\",\"crossOrigin\":false}",
+      "derSignature": "304502204ba7d900aee6f7da7c5d14abd630e63039a2f25198ef263e8f8f9cf54c736c21022100a8d3cc4a2bc6f5e58ab4b1fe5d8b49a21ae5fac93cd54313cd25861e7936e099",
+      "normalizedSignature": "4ba7d900aee6f7da7c5d14abd630e63039a2f25198ef263e8f8f9cf54c736c21572c33b4d4390a1b754b4e01a274b65da200ffe46a425b71269444a4832c44b8",
+      "serializedSignature": "BiWjeab27q+5pV43jBGANOJ1Hmgvq58tMKsT0hJVhs4ZRwUAAAABhAF7InR5cGUiOiJ3ZWJhdXRobi5nZXQiLCJjaGFsbGVuZ2UiOiJXbGQ4UVdwaXl6VE5CcnNJNzlLX1RhQkFzQWVuSDk1bkd2SC1oaDY5OXc4Iiwib3JpZ2luIjoiaHR0cHM6Ly9leGFtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX1iAkun2QCu5vfafF0Uq9Yw5jA5ovJRmO8mPo+PnPVMc2whVywztNQ5Cht1S04BonS2XaIA/+RqQltxJpREpIMsRLgDetycg+qcCV+RTiQn35adXvdvpm/WgBH570bj+d8h1bU="
+    }
+  ],
+  "blake2b": [
+    {
+      "input": "",
+      "outputLength": 32,
+      "digest": "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8"
+    },
+    {
+      "input": "616263",
+      "outputLength": 32,
+      "digest": "bddd813c634239723171ef3fee98579b94964e3bb1cb3e427262c8c068d52319"
+    },
+    {
+      "input": "54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f67",
+      "outputLength": 32,
+      "digest": "01718cec35cd3d796dd00020e0bfecb473ad23457d063b75eff29c0ffa2e58a9"
+    },
+    {
+      "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7",
+      "outputLength": 32,
+      "digest": "c636324d47d89f2b2434dc2c994100663fbbaea880ff020fc5de89dd0f77a1ec"
+    },
+    {
+      "input": "616263",
+      "outputLength": 64,
+      "digest": "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"
+    }
+  ],
+  "uleb128": [
+    {
+      "value": 0,
+      "encoded": "00"
+    },
+    {
+      "value": 1,
+      "encoded": "01"
+    },
+    {
+      "value": 127,
+      "encoded": "7f"
+    },
+    {
+      "value": 128,
+      "encoded": "8001"
+    },
+    {
+      "value": 255,
+      "encoded": "ff01"
+    },
+    {
+      "value": 300,
+      "encoded": "ac02"
+    },
+    {
+      "value": 16384,
+      "encoded": "808001"
+    },
+    {
+      "value": 2097151,
+      "encoded": "ffff7f"
+    }
+  ]
+}
