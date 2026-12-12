@@ -1,0 +1,14 @@
+{
+  "name": "sui-passkey-vector-generator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.mjs ../../Tests/SuiPasskeyTestSupport/Fixtures/ConformanceVectors.json"
+  },
+  "dependencies": {
+    "@mysten/bcs": "2.1.4",
+    "@mysten/sui": "3.1.2",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0"
+  }
+}
