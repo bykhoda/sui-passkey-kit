@@ -10,19 +10,31 @@ struct SystemKeychainClientTests {
 
     private let services = KeychainServicesSpy()
 
-    @Test("Scopes every query to the data protection keychain, the service and the sync setting")
-    func scopesQueries() throws {
-        let client = makeClient(accessGroup: "TEAMID.group.wallet", isSynchronizable: false)
+    @Test(
+        "Scopes every operation to the data protection keychain, the service, the access group and the sync setting",
+        arguments: [true, false]
+    )
+    func scopesEveryOperation(isSynchronizable: Bool) throws {
+        let client = makeClient(accessGroup: "TEAMID.group.wallet", isSynchronizable: isSynchronizable)
+        services.answerUpdate(errSecItemNotFound, errSecSuccess)
 
         _ = try client.items(service: Self.service)
+        try client.write(Self.data, service: Self.service, account: "alice")
+        try client.write(Self.data, service: Self.service, account: "alice")
+        try client.delete(service: Self.service, account: "alice")
+        try client.deleteAll(service: Self.service)
 
-        let query = try #require(services.copyMatchingQueries.first)
-        #expect(query[kSecClass as String] as? String == kSecClassGenericPassword as String)
-        #expect(query[kSecAttrService as String] as? String == Self.service)
-        #expect(query[kSecUseDataProtectionKeychain as String] as? Bool == true)
-        #expect(query[kSecAttrSynchronizable as String] as? Bool == false)
-        #expect(query[kSecAttrAccessGroup as String] as? String == "TEAMID.group.wallet")
-        #expect(query[kSecMatchLimit as String] as? String == kSecMatchLimitAll as String)
+        let queries = services.copyMatchingQueries + services.updates.map(\.query) + services.additions + services.deletions
+        #expect(queries.count == 6)
+        for query in queries {
+            #expect(query[kSecClass as String] as? String == kSecClassGenericPassword as String)
+            #expect(query[kSecAttrService as String] as? String == Self.service)
+            #expect(query[kSecUseDataProtectionKeychain as String] as? Bool == true)
+            #expect(query[kSecAttrSynchronizable as String] as? Bool == isSynchronizable)
+            #expect(query[kSecAttrAccessGroup as String] as? String == "TEAMID.group.wallet")
+        }
+        #expect(try #require(services.copyMatchingQueries.first)[kSecMatchLimit as String] as? String == kSecMatchLimitAll as String)
+        #expect(services.additions.allSatisfy { $0[kSecAttrAccount as String] as? String == "alice" })
     }
 
     @Test("Leaves the access group to the system by default")

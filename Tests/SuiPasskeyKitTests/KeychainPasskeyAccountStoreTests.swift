@@ -27,16 +27,17 @@ struct KeychainPasskeyAccountStoreTests {
         #expect(try await makeStore().accounts() == [account])
     }
 
-    @Test("Does not lose accounts saved concurrently by different instances")
-    func keepsConcurrentSaves() async throws {
+    @Test("Saves and removes without reading, so instances cannot overwrite each other's accounts")
+    func writesWithoutReading() async throws {
         let first = try makeAccount()
         let second = try makeAccount(credentialID: Self.otherCredentialID)
 
-        async let firstSave: Void = makeStore().save(first)
-        async let secondSave: Void = makeStore().save(second)
-        _ = try await (firstSave, secondSave)
+        try await makeStore().save(first)
+        try await makeStore().save(second)
+        try await makeStore().removeAccount(credentialID: Self.otherCredentialID)
 
-        #expect(Set(try await makeStore().accounts()) == [first, second])
+        #expect(keychain.readCount == 0)
+        #expect(try await makeStore().accounts() == [first])
     }
 
     @Test("Returns accounts in the order they were stored")

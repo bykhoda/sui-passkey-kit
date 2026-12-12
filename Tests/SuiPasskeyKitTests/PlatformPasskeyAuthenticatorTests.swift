@@ -194,6 +194,22 @@ struct PlatformPasskeyAuthenticatorTests {
         #expect(performer.flow.cancelCount == 1)
     }
 
+    @Test("Accepts a new ceremony once a cancelled one has finished")
+    func acceptsCeremonyAfterCancellation() async throws {
+        let authenticator = makeAuthenticator()
+
+        let cancelled = Task { try await authenticator.authenticate(challenge: Data([0x01]), allowedCredentialIDs: []) }
+        _ = try await performer.waitForSession()
+        cancelled.cancel()
+        _ = await cancelled.result
+
+        let next = Task { try await authenticator.authenticate(challenge: Data([0x02]), allowedCredentialIDs: []) }
+        let session = try await performer.waitForPerformCount(2)
+        session.complete(with: Result { try AuthorizedCredential(credential: PlatformAssertionCredentialStub()) })
+
+        #expect(try await next.value.credentialID == Data([0x01]))
+    }
+
     @Test("Never presents the sheet for an already cancelled task")
     func skipsCancelledTask() async {
         let authenticator = makeAuthenticator()

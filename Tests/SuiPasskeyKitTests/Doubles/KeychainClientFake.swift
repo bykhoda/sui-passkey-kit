@@ -7,6 +7,7 @@ final class KeychainClientFake: KeychainClient {
     private struct State {
         var items: [String: [KeychainItem]] = [:]
         var failure: KeychainError?
+        var readCount = 0
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
@@ -19,12 +20,19 @@ final class KeychainClientFake: KeychainClient {
         state.withLock { $0.items[service] ?? [] }
     }
 
+    var readCount: Int {
+        state.withLock { $0.readCount }
+    }
+
     func failEveryCall(with failure: KeychainError) {
         state.withLock { $0.failure = failure }
     }
 
     func items(service: String) throws(KeychainError) -> [KeychainItem] {
-        try perform { $0.items[service] ?? [] }
+        try perform { state in
+            state.readCount += 1
+            return state.items[service] ?? []
+        }
     }
 
     func write(_ data: Data, service: String, account: String) throws(KeychainError) {

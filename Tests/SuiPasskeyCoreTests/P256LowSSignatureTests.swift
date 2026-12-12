@@ -47,6 +47,29 @@ struct P256LowSSignatureTests {
         }
     }
 
+    @Test("Accepts the largest low S and the largest r as they are")
+    func acceptsUpperBounds() throws {
+        let raw = Self.curveOrderMinusOne + Self.halfCurveOrder
+        let der = ECDSASignatureDER.encode(scalarR: Self.curveOrderMinusOne, scalarS: Self.halfCurveOrder)
+
+        #expect(try P256LowSSignature(rawRepresentation: raw).rawRepresentation == raw)
+        #expect(try P256LowSSignature(derRepresentation: der).rawRepresentation == raw)
+    }
+
+    @Test("Rejects a raw S just above half the group order")
+    func rejectsRawSAboveHalfOrder() {
+        #expect(throws: PasskeyError.invalidSignatureEncoding) {
+            try P256LowSSignature(rawRepresentation: Self.one + Self.halfCurveOrderPlusOne)
+        }
+    }
+
+    @Test("Normalizes a high DER S to n - s", arguments: P256LowSSignatureTests.highSNormalizations)
+    func normalizesHighDERScalar(normalization: Normalization) throws {
+        let der = ECDSASignatureDER.encode(scalarR: Self.one, scalarS: normalization.scalarS)
+
+        #expect(try P256LowSSignature(derRepresentation: der).rawRepresentation == Self.one + normalization.expectedS)
+    }
+
     @Test("Rejects raw signatures of the wrong length", arguments: [0, 63, 65])
     func rejectsWrongRawLength(length: Int) {
         #expect(throws: PasskeyError.invalidSignatureEncoding) {
@@ -66,11 +89,29 @@ extension P256LowSSignatureTests {
         }
     }
 
+    struct Normalization: Sendable, CustomStringConvertible {
+        let name: String
+        let scalarS: Data
+        let expectedS: Data
+
+        var description: String {
+            name
+        }
+    }
+
     private static let one = Data(repeating: 0, count: 31) + Data([0x01])
     private static let zero = Data(repeating: 0, count: 32)
     private static let curveOrder = hex("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551")
     private static let curveOrderPlusOne = hex("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632552")
+    private static let curveOrderMinusOne = hex("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632550")
+    private static let halfCurveOrder = hex("7FFFFFFF800000007FFFFFFFFFFFFFFFDE737D56D38BCF4279DCE5617E3192A8")
+    private static let halfCurveOrderPlusOne = hex("7FFFFFFF800000007FFFFFFFFFFFFFFFDE737D56D38BCF4279DCE5617E3192A9")
     private static let maximum = Data(repeating: 0xFF, count: 32)
+
+    static let highSNormalizations: [Normalization] = [
+        Normalization(name: "s = n - 1", scalarS: curveOrderMinusOne, expectedS: one),
+        Normalization(name: "s = n / 2 + 1", scalarS: halfCurveOrderPlusOne, expectedS: halfCurveOrder),
+    ]
 
     static let outOfRangeScalars: [ScalarPair] = [
         ScalarPair(name: "s = n", scalarR: one, scalarS: curveOrder),
@@ -83,6 +124,9 @@ extension P256LowSSignatureTests {
     ]
 
     private static func hex(_ string: String) -> Data {
-        Data(hexString: string) ?? Data()
+        guard let data = Data(hexString: string), data.count == UInt256.byteCount else {
+            preconditionFailure("Invalid 32-byte scalar fixture: \(string)")
+        }
+        return data
     }
 }
