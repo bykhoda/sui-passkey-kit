@@ -51,6 +51,15 @@ struct SystemKeychainClientTests {
         #expect(items.map(\.data) == [Self.data, Self.data])
     }
 
+    @Test("Orders items created at the same moment by name, so the order never changes between reads")
+    func breaksCreationDateTies() throws {
+        let sameDate = Date(timeIntervalSince1970: 1)
+        let unordered = ["carol", "alice", "bob"].map { Self.attributes(account: $0, creationDate: sameDate) }
+        services.answerCopyMatching(status: errSecSuccess, result: unordered as NSArray)
+
+        #expect(try makeClient().items(service: Self.service).map(\.account) == ["alice", "bob", "carol"])
+    }
+
     @Test("Rejects results in an unexpected format", arguments: SystemKeychainClientTests.unexpectedResults)
     func rejectsUnexpectedResult(result: Fixture) {
         services.answerCopyMatching(status: errSecSuccess, result: result.value)

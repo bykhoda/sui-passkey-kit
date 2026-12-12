@@ -29,7 +29,7 @@ struct SystemKeychainClient: KeychainClient {
             }
             return try attributeSets
                 .map(Self.datedItem)
-                .sorted { $0.creationDate < $1.creationDate }
+                .sorted { ($0.creationDate, $0.item.account) < ($1.creationDate, $1.item.account) }
                 .map(\.item)
         case errSecItemNotFound:
             return []
