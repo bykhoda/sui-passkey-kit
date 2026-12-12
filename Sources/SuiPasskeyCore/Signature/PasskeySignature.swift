@@ -3,10 +3,17 @@ internal import SuiFoundation
 import Foundation
 
 /// A Sui passkey signature as defined by SIP-9.
+///
+/// Serialized as `0x06 || BCS(PasskeyAuthenticator)`, where the user signature inside is
+/// `0x02 || r || s || compressed public key`.
 public struct PasskeySignature: Equatable, Sendable {
+    private static let userSignatureLength = 1 + P256LowSSignature.length + PasskeyPublicKey.compressedLength
+
     public let authenticatorData: Data
     public let clientDataJSON: String
+    /// The key that produced the signature, as carried inside it. Untrusted until checked against the expected signer.
     public let publicKey: PasskeyPublicKey
+
     let signature: P256LowSSignature
 
     init(authenticatorData: Data, clientDataJSON: String, signature: P256LowSSignature, publicKey: PasskeyPublicKey) {
@@ -34,7 +41,7 @@ public struct PasskeySignature: Equatable, Sendable {
         guard
             flag == SignatureScheme.passkey.rawValue,
             decoder.isAtEnd,
-            userSignature.count == 1 + P256LowSSignature.length + PasskeyPublicKey.compressedLength,
+            userSignature.count == Self.userSignatureLength,
             userSignature.first == SignatureScheme.secp256r1.rawValue
         else {
             throw .malformedPasskeySignature
@@ -63,14 +70,31 @@ public struct PasskeySignature: Equatable, Sendable {
         return encoder.data
     }
 
+    private var userSignature: Data {
+        Data([SignatureScheme.secp256r1.rawValue]) + signature.rawRepresentation + publicKey.compressedRepresentation
+    }
+
     /// The base64 form accepted by Sui RPC and GraphQL endpoints.
-    public var base64EncodedString: String {
+    public func base64EncodedString() -> String {
         serializedRepresentation.base64EncodedString()
     }
 
-    /// Returns whether the signature authorizes `message` for this public key.
-    public func isValid(for message: IntentMessage) -> Bool {
-        (try? validate(challenge: message.digest)) != nil
+    /// Checks that `signer` produced this signature over `message`.
+    ///
+    /// Performs the checks a Sui validator applies: the carried public key must derive `signer`,
+    /// the client data must be a `webauthn.get` ceremony over the intent digest, and the ECDSA
+    /// signature must cover the authenticator data and the client data hash. The relying party and the
+    /// user presence flags are not inspected, as on chain; use ``PasskeyAssertionVerifier`` for a fresh ceremony.
+    public func verify(_ message: IntentMessage, signer: SuiAddress) throws(PasskeyError) {
+        guard publicKey.suiAddress == signer else {
+            throw .signerMismatch
+        }
+        try validate(challenge: message.digest)
+    }
+
+    /// Returns whether `signer` produced this signature over `message`. See ``verify(_:signer:)``.
+    public func isValid(for message: IntentMessage, signer: SuiAddress) -> Bool {
+        (try? verify(message, signer: signer)) != nil
     }
 
     func validate(challenge: Data) throws(PasskeyError) {
@@ -81,9 +105,5 @@ public struct PasskeySignature: Equatable, Sendable {
         guard publicKey.isValidSignature(signature, for: signedMessage) else {
             throw .invalidSignature
         }
-    }
-
-    private var userSignature: Data {
-        Data([SignatureScheme.secp256r1.rawValue]) + signature.rawRepresentation + publicKey.compressedRepresentation
     }
 }

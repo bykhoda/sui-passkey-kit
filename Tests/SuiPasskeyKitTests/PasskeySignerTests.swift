@@ -14,8 +14,8 @@ struct PasskeySignerTests {
 
         let signature = try await signer.sign(vector.makeIntentMessage())
 
-        #expect(signature.base64EncodedString == vector.serializedSignature)
-        #expect(signature.isValid(for: vector.makeIntentMessage()))
+        #expect(signature.base64EncodedString() == vector.serializedSignature)
+        #expect(signature.isValid(for: vector.makeIntentMessage(), signer: try account().address))
     }
 
     @Test("Requests the transaction digest for the account credential only")

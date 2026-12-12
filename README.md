@@ -70,7 +70,7 @@ let accounts = try await KeychainPasskeyAccountStore().accounts()
 let signer = PasskeySigner(account: account, authenticator: authenticator)
 let signature = try await signer.signTransaction(transactionBytes)
 
-// Submit `signature.base64EncodedString` with the transaction bytes,
+// Submit `signature.base64EncodedString()` with the transaction bytes,
 // e.g. via `sui_executeTransactionBlock` or the GraphQL `executeTransaction` mutation.
 ```
 
@@ -78,10 +78,14 @@ Personal messages work the same way with `signPersonalMessage(_:)`, and `sign(_:
 
 ### Verify a signature
 
+A serialized signature carries its own public key, so always verify it against the address you expect:
+
 ```swift
 let signature = try PasskeySignature(serializedRepresentation: bytes)
-let isValid = signature.isValid(for: .transaction(transactionBytes))
+try signature.verify(.personalMessage(message), signer: expectedAddress)
 ```
+
+`verify(_:signer:)` applies the same checks as a Sui validator and throws a `PasskeyError` that explains a rejection; `isValid(for:signer:)` returns a `Bool`.
 
 ## Architecture
 

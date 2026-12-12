@@ -15,7 +15,7 @@ struct PasskeyAssertionVerifierTests {
     func producesReferenceSignature(vector: SigningVector) throws {
         let signature = try verifier.verify(vector.makeAssertion(), challenge: vector.digest, publicKey: publicKey())
 
-        #expect(signature.base64EncodedString == vector.serializedSignature)
+        #expect(signature.base64EncodedString() == vector.serializedSignature)
     }
 
     @Test("Rejects an assertion for another relying party")
