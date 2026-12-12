@@ -8,14 +8,16 @@ import Foundation
 struct P256LowSSignature: Equatable, Sendable {
     static let length = 2 * UInt256.byteCount
 
-    private static let curveOrder = UInt256(
-        words: [0xFFFF_FFFF_0000_0000, 0xFFFF_FFFF_FFFF_FFFF, 0xBCE6_FAAD_A717_9E84, 0xF3B9_CAC2_FC63_2551]
-    )
     private static let halfCurveOrder = UInt256(
         words: [0x7FFF_FFFF_8000_0000, 0x7FFF_FFFF_FFFF_FFFF, 0xDE73_7D56_D38B_CF42, 0x79DC_E561_7E31_92A8]
     )
 
-    let rawRepresentation: Data
+    let scalarR: UInt256
+    let scalarS: UInt256
+
+    var rawRepresentation: Data {
+        scalarR.bigEndianBytes + scalarS.bigEndianBytes
+    }
 
     /// Parses a DER signature as produced by WebAuthn authenticators and normalizes `s` to low-S.
     init(derRepresentation: Data) throws(PasskeyError) {
@@ -23,8 +25,8 @@ struct P256LowSSignature: Equatable, Sendable {
             throw .invalidSignatureEncoding
         }
         let (scalarR, scalarS) = try Self.scalars(of: signature.rawRepresentation)
-        let lowS = scalarS > Self.halfCurveOrder ? Self.curveOrder - scalarS : scalarS
-        rawRepresentation = scalarR.bigEndianBytes + lowS.bigEndianBytes
+        self.scalarR = scalarR
+        self.scalarS = scalarS > Self.halfCurveOrder ? P256Curve.order - scalarS : scalarS
     }
 
     /// Parses a raw `r || s` signature, rejecting high-S values.
@@ -33,7 +35,8 @@ struct P256LowSSignature: Equatable, Sendable {
         guard scalarS <= Self.halfCurveOrder else {
             throw .invalidSignatureEncoding
         }
-        self.rawRepresentation = scalarR.bigEndianBytes + scalarS.bigEndianBytes
+        self.scalarR = scalarR
+        self.scalarS = scalarS
     }
 
     private static func scalars(of rawRepresentation: Data) throws(PasskeyError) -> (r: UInt256, s: UInt256) {
@@ -49,6 +52,6 @@ struct P256LowSSignature: Equatable, Sendable {
     }
 
     private static func isInScalarRange(_ scalar: UInt256) -> Bool {
-        scalar != .zero && scalar < curveOrder
+        scalar != .zero && scalar < P256Curve.order
     }
 }

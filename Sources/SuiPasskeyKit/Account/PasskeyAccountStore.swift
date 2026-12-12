@@ -8,3 +8,13 @@ public protocol PasskeyAccountStore: Sendable {
     func save(_ account: PasskeyAccount) async throws
     func removeAccount(credentialID: Data) async throws
 }
+
+extension PasskeyAccountStore {
+    func persist(_ account: PasskeyAccount) async throws(PasskeyPersistenceError) {
+        do {
+            try await save(account)
+        } catch {
+            throw PasskeyPersistenceError(account: account, underlyingError: error)
+        }
+    }
+}

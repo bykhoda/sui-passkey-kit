@@ -22,6 +22,29 @@ public struct PasskeyPublicKey: Hashable, Sendable {
         self.compressedRepresentation = Data(compressedRepresentation)
     }
 
+    /// Recovers the key of a passkey from two of its assertions, each over a fresh challenge.
+    ///
+    /// Recovery does not verify the ceremonies: check both with ``PasskeyAssertionVerifier`` before trusting the key.
+    ///
+    /// - Throws: ``PasskeyError/credentialMismatch``, ``PasskeyError/invalidSignatureEncoding``,
+    ///   or ``PasskeyError/publicKeyNotRecovered`` when the signatures do not share exactly one key.
+    public init(recoveringFrom first: PasskeyAssertion, _ second: PasskeyAssertion) throws(PasskeyError) {
+        guard first.credentialID == second.credentialID else {
+            throw .credentialMismatch
+        }
+        let commonKeys = try Self.recoveryCandidates(from: first).intersection(Self.recoveryCandidates(from: second))
+        guard commonKeys.count == 1, let key = commonKeys.first else {
+            throw .publicKeyNotRecovered
+        }
+        self = key
+    }
+
+    /// Returns the up to four keys that can have signed `assertion`, for picking one by another means,
+    /// such as the candidate whose Sui address already holds objects.
+    public static func recoveryCandidates(from assertion: PasskeyAssertion) throws(PasskeyError) -> Set<PasskeyPublicKey> {
+        try P256PublicKeyRecovery().candidates(for: assertion)
+    }
+
     init(coseKey: COSEKey) throws(PasskeyError) {
         guard let key = try? P256.Signing.PublicKey(x963Representation: coseKey.x963Representation) else {
             throw .invalidPublicKey

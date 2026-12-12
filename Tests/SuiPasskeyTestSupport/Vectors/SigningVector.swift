@@ -11,6 +11,7 @@ public struct SigningVector: Decodable, Sendable, CustomStringConvertible {
     public let derSignature: Data
     public let normalizedSignature: Data
     public let serializedSignature: String
+    public let recoveryCandidates: [Data]
 
     public var description: String {
         name

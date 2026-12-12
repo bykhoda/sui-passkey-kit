@@ -16,4 +16,5 @@ public enum PasskeyError: Error, Equatable, Sendable {
     case invalidSignature
     case signerMismatch
     case malformedPasskeySignature
+    case publicKeyNotRecovered
 }

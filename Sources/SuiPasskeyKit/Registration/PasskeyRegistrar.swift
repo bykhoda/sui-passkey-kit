@@ -2,7 +2,6 @@ import Foundation
 
 /// Creates passkey-controlled Sui accounts and records them in an account store.
 public struct PasskeyRegistrar: Sendable {
-    private static let challengeLength = 32
     private static let userIDLength = 16
 
     private let authenticator: any PasskeyAuthenticating
@@ -29,7 +28,7 @@ public struct PasskeyRegistrar: Sendable {
     ///   or ``PasskeyPersistenceError`` carrying the created account when only saving it failed.
     public func register(userName: String) async throws -> PasskeyAccount {
         let relyingPartyID = authenticator.relyingPartyID
-        let challenge = randomGenerator.randomData(count: Self.challengeLength)
+        let challenge = randomGenerator.makeChallenge()
         let userID = randomGenerator.randomData(count: Self.userIDLength)
 
         let registration = try await authenticator.register(challenge: challenge, userID: userID, userName: userName)
@@ -42,11 +41,7 @@ public struct PasskeyRegistrar: Sendable {
             relyingPartyID: relyingPartyID,
             userName: userName
         )
-        do {
-            try await store.save(account)
-        } catch {
-            throw PasskeyPersistenceError(account: account, underlyingError: error)
-        }
+        try await store.persist(account)
         return account
     }
 }
