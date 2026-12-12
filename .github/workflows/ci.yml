@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SwiftLint
+        run: swiftlint lint --strict --reporter github-actions-logging
+
+  conventional-commits:
+    name: Conventional Commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate pull request title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          sh .githooks/commit-msg "$RUNNER_TEMP/title"
+      - name: Validate commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/message"
+            sh .githooks/commit-msg "$RUNNER_TEMP/message"
+          done
+
+  test:
+    name: Test
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build
+        run: swift build --build-tests
+      - name: Test
+        run: swift test --skip-build --parallel --enable-code-coverage
+      - name: Coverage
+        run: |
+          BIN_PATH="$(swift build --show-bin-path)"
+          {
+            echo '### Coverage'
+            echo '```'
+            xcrun llvm-cov report \
+              "$BIN_PATH/SuiPasskeyKitPackageTests.xctest/Contents/MacOS/SuiPasskeyKitPackageTests" \
+              -instr-profile "$BIN_PATH/codecov/default.profdata" \
+              -ignore-filename-regex "Tests/|\.build/"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  sanitizers:
+    name: Sanitizer (${{ matrix.sanitizer }})
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [thread, address]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Test
+        run: swift test --sanitize=${{ matrix.sanitizer }}
+
+  platforms:
+    name: Build (${{ matrix.name }})
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iOS
+            destination: generic/platform=iOS
+          - name: iOS Simulator
+            destination: generic/platform=iOS Simulator
+          - name: macOS
+            destination: generic/platform=macOS
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build
+        run: xcodebuild build -scheme SuiPasskeyKit -destination "${{ matrix.destination }}" -quiet
+
+  documentation:
+    name: Documentation
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build DocC archive
+        run: |
+          xcodebuild docbuild \
+            -scheme SuiPasskeyKit \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath .build/docbuild \
+            OTHER_DOCC_FLAGS="--warnings-as-errors" \
+            -quiet
