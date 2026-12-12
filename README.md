@@ -52,16 +52,17 @@ import SuiPasskeyKit
 let authenticator = PlatformPasskeyAuthenticator(relyingPartyID: "example.com") {
     windowScene.keyWindow ?? ASPresentationAnchor()
 }
-let registrar = PasskeyRegistrar(authenticator: authenticator)
+let store = KeychainPasskeyAccountStore()
+let registrar = PasskeyRegistrar(authenticator: authenticator, store: store)
 
 let account = try await registrar.register(userName: "alice")
 print(account.address) // 0x…
 ```
 
-The public key of a passkey is only available during registration, so the registrar persists the account in `KeychainPasskeyAccountStore`. Read accounts back from the store instead of keeping copies elsewhere:
+The public key of a passkey is only available during registration, so the registrar saves the account before returning it. If only saving fails, it throws `PasskeyPersistenceError` with the created account so that you can save it again. Read accounts back from the store instead of keeping copies elsewhere:
 
 ```swift
-let accounts = try await KeychainPasskeyAccountStore().accounts()
+let accounts = try await store.accounts()
 ```
 
 ### Sign a transaction

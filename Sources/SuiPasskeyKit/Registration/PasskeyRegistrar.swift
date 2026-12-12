@@ -9,10 +9,7 @@ public struct PasskeyRegistrar: Sendable {
     private let store: any PasskeyAccountStore
     private let randomGenerator: any RandomDataGenerating
 
-    public init(
-        authenticator: any PasskeyAuthenticating,
-        store: any PasskeyAccountStore = KeychainPasskeyAccountStore()
-    ) {
+    public init(authenticator: any PasskeyAuthenticating, store: any PasskeyAccountStore) {
         self.init(authenticator: authenticator, store: store, randomGenerator: SystemRandomDataGenerator())
     }
 
@@ -27,6 +24,9 @@ public struct PasskeyRegistrar: Sendable {
     }
 
     /// Registers a new passkey, verifies the ceremony and persists the resulting account.
+    ///
+    /// - Throws: An error of the authenticator or of ``PasskeyRegistrationVerifier`` when no account was created,
+    ///   or ``PasskeyPersistenceError`` carrying the created account when only saving it failed.
     public func register(userName: String) async throws -> PasskeyAccount {
         let relyingPartyID = authenticator.relyingPartyID
         let challenge = randomGenerator.randomData(count: Self.challengeLength)
@@ -42,7 +42,11 @@ public struct PasskeyRegistrar: Sendable {
             relyingPartyID: relyingPartyID,
             userName: userName
         )
-        try await store.save(account)
+        do {
+            try await store.save(account)
+        } catch {
+            throw PasskeyPersistenceError(account: account, underlyingError: error)
+        }
         return account
     }
 }

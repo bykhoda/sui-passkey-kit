@@ -84,7 +84,7 @@ struct PasskeySignerTests {
             credentialID: vectors.credentialID,
             publicKey: try PasskeyPublicKey(compressedRepresentation: vectors.publicKey.compressed),
             relyingPartyID: vectors.relyingPartyID,
-            userName: "danila"
+            userName: "alice"
         )
     }
 }

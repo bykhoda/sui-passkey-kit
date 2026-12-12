@@ -17,7 +17,7 @@ struct PasskeyRegistrarTests {
             randomGenerator: RandomDataGeneratorStub()
         )
 
-        let account = try await registrar.register(userName: "danila")
+        let account = try await registrar.register(userName: "alice")
 
         #expect(account == expectedAccount)
         #expect(account.address.description == vectors.publicKey.suiAddress)
@@ -33,12 +33,12 @@ struct PasskeyRegistrarTests {
             randomGenerator: RandomDataGeneratorStub()
         )
 
-        _ = try await registrar.register(userName: "danila")
+        _ = try await registrar.register(userName: "alice")
 
         let expectedRequest = PasskeyRegistrationRequest(
             challenge: vectors.registration.challenge,
             userID: RandomDataGeneratorStub().randomData(count: 16),
-            userName: "danila"
+            userName: "alice"
         )
         #expect(await spy.registrationRequests == [expectedRequest])
     }
@@ -52,7 +52,7 @@ struct PasskeyRegistrarTests {
             randomGenerator: RandomDataGeneratorStub()
         )
 
-        let account = try await registrar.register(userName: "danila")
+        let account = try await registrar.register(userName: "alice")
 
         #expect(await store.accounts() == [account])
     }
@@ -67,7 +67,7 @@ struct PasskeyRegistrarTests {
         )
 
         await #expect(throws: PasskeyAuthorizationError.cancelled) {
-            try await registrar.register(userName: "danila")
+            try await registrar.register(userName: "alice")
         }
         #expect(await store.isSatisfied)
     }
@@ -82,13 +82,13 @@ struct PasskeyRegistrarTests {
         )
 
         await #expect(throws: PasskeyError.relyingPartyMismatch) {
-            try await registrar.register(userName: "danila")
+            try await registrar.register(userName: "alice")
         }
         #expect(await store.isSatisfied)
     }
 
-    @Test("Propagates store failures")
-    func propagatesStoreFailures() async throws {
+    @Test("Hands back the created account when saving it fails")
+    func reportsCreatedAccountWhenSaveFails() async throws {
         let failure = KeychainError.unexpectedStatus(-25_299)
         let expectedAccount = try referenceAccount()
         let store = PasskeyAccountStoreMock(expecting: [.save(expectedAccount)], failingWith: failure)
@@ -98,9 +98,11 @@ struct PasskeyRegistrarTests {
             randomGenerator: RandomDataGeneratorStub()
         )
 
-        await #expect(throws: failure) {
-            try await registrar.register(userName: "danila")
+        let error = await #expect(throws: PasskeyPersistenceError.self) {
+            try await registrar.register(userName: "alice")
         }
+        #expect(error?.account == expectedAccount)
+        #expect(error?.underlyingError as? KeychainError == failure)
         #expect(await store.isSatisfied)
     }
 
@@ -109,7 +111,7 @@ struct PasskeyRegistrarTests {
             credentialID: vectors.credentialID,
             publicKey: try PasskeyPublicKey(compressedRepresentation: vectors.publicKey.compressed),
             relyingPartyID: vectors.relyingPartyID,
-            userName: "danila"
+            userName: "alice"
         )
     }
 }
