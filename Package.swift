@@ -12,14 +12,22 @@ let package = Package(
     targets: [
         .target(name: "SuiFoundation"),
         .target(
+            name: "SuiPasskeyCore",
+            dependencies: ["SuiFoundation"]
+        ),
+        .target(
             name: "SuiPasskeyTestSupport",
-            dependencies: ["SuiFoundation"],
+            dependencies: ["SuiFoundation", "SuiPasskeyCore"],
             path: "Tests/SuiPasskeyTestSupport",
             resources: [.process("Fixtures")]
         ),
         .testTarget(
             name: "SuiFoundationTests",
             dependencies: ["SuiFoundation", "SuiPasskeyTestSupport"]
+        ),
+        .testTarget(
+            name: "SuiPasskeyCoreTests",
+            dependencies: ["SuiPasskeyCore", "SuiPasskeyTestSupport"]
         ),
     ],
     swiftLanguageModes: [.v6]
