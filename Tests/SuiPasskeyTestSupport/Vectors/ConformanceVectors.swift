@@ -13,6 +13,7 @@ public struct ConformanceVectors: Decodable, Sendable {
     public let publicKey: PublicKeyVector
     public let registration: RegistrationVector
     public let signing: [SigningVector]
+    public let transfers: [TransferVector]
     public let blake2b: [Blake2bVector]
     public let uleb128: [ULEB128Vector]
 

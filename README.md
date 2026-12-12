@@ -11,6 +11,7 @@ Seedless Sui accounts on Apple platforms. SuiPasskeyKit implements the Sui passk
 
 - **Zero dependencies.** CryptoKit, AuthenticationServices and Security only. BLAKE2b, BCS and CBOR are implemented in the package.
 - **Byte-for-byte compatible.** Addresses, intent digests, BCS, BLAKE2b and serialized signatures are tested against vectors produced by the official `@mysten/sui` TypeScript SDK.
+- **Talks to Sui directly.** A URLSession-only GraphQL client builds, simulates, signs and executes SUI transfers; a nightly job proves on devnet that validators accept the signatures.
 - **Verified before use.** Registration and assertion ceremonies are validated and signatures are verified locally before they are returned.
 - **Swift 6 strict concurrency.** Sendable value types, actors and `async`/`await` throughout.
 
@@ -82,14 +83,25 @@ To get by with one prompt, list the candidates of a single assertion and pick th
 let candidates = try PasskeyPublicKey.recoveryCandidates(from: assertion)
 ```
 
-### Sign a transaction
+### Send SUI
 
 ```swift
 let signer = PasskeySigner(account: account, authenticator: authenticator)
+let sender = PasskeyTransactionSender(signer: signer, client: SuiGraphQLClient(network: .mainnet))
+
+let effects = try await sender.transferSUI(amount: 1_000_000_000, to: recipient)  // 1 SUI in MIST
+print(effects.digest)
+```
+
+The sender reads the reference gas price and the account's SUI coins, builds the transaction locally, budgets gas from a simulation as the TypeScript SDK does, and asks the passkey to sign only once the simulation succeeds. It then executes the transaction and checks that the effects belong to it. Public Sui fullnodes no longer serve JSON-RPC, so the client uses the GraphQL endpoint of each network. `execute(_:)` runs the same flow for `SuiTransactionData` built by another library.
+
+### Sign a transaction
+
+```swift
 let signature = try await signer.signTransaction(transactionBytes)
 
 // Submit `signature.base64EncodedString()` with the transaction bytes,
-// e.g. via `sui_executeTransactionBlock` or the GraphQL `executeTransaction` mutation.
+// e.g. via the GraphQL `executeTransaction` mutation.
 ```
 
 Personal messages work the same way with `signPersonalMessage(_:)`, and `sign(_:)` accepts any `IntentMessage`.
@@ -118,9 +130,9 @@ graph TD
 
 | Module | Responsibility |
 | --- | --- |
-| `SuiFoundation` | BLAKE2b, BCS and base64url primitives |
-| `SuiPasskeyCore` | WebAuthn parsing, intent messages, SIP-9 encoding, ceremony verification and P-256 public key recovery, using Foundation and CryptoKit only |
-| `SuiPasskeyKit` | `PlatformPasskeyAuthenticator`, `PasskeyRegistrar`, `PasskeyAccountRecoverer`, `PasskeySigner` and the Keychain account store |
+| `SuiFoundation` | BLAKE2b, BCS, base58 and base64url primitives |
+| `SuiPasskeyCore` | WebAuthn parsing, intent messages, SIP-9 encoding, ceremony verification, P-256 public key recovery and BCS `TransactionData`, using Foundation and CryptoKit only |
+| `SuiPasskeyKit` | `PlatformPasskeyAuthenticator`, `PasskeyRegistrar`, `PasskeyAccountRecoverer`, `PasskeySigner`, `PasskeyTransactionSender`, the GraphQL client and the Keychain account store |
 
 The registrar, the recoverer and the signer depend on protocols (`PasskeyAuthenticating`, `PasskeyAccountStore`) rather than on AuthenticationServices and the Keychain, so they run unchanged against another authenticator, another store or a test double.
 
@@ -136,25 +148,31 @@ For every ceremony SuiPasskeyKit checks that:
 
 Key recovery follows SEC 1 v2, section 4.1.6. It only shows that both signatures come from one key, so the recoverer issues its own random challenges and verifies both ceremonies before it saves the account. Recovery handles public data only, so its arithmetic is not constant time.
 
+The GraphQL node is not trusted with what the passkey signs. The recipient and the amount are encoded locally and the passkey never signs bytes built by the node. The node does choose the gas coins, the gas price and the simulated gas use: prices above the protocol maximum are refused, the budget is capped at the protocol maximum, and every coin reference and response field is validated rather than skipped. Pagination is bounded, so a node cannot keep the client fetching. Execution results are what the node reports; confirm them through a second endpoint where that matters.
+
 Attestation statements are not verified: registration requests no attestation, platform passkeys use the `none` format, and a self-custodial wallet trusts the device that created the key.
 
 ### Limitations
 
 - The client data origin is not compared. AuthenticationServices builds the client data itself and the relying party ID hash already binds the ceremony to your domain; a server that verifies assertions from browsers must check the origin on its own.
 - `PasskeySignature.verify(_:signer:)` mirrors a Sui validator, which does not know the relying party, so it checks the challenge, the signer and the signature but not the relying party or the flags. Use `PasskeyAssertionVerifier` for a ceremony you started.
+- `PasskeyTransactionSender.execute(_:)` signs the bytes it is given as they are, and the system passkey sheet does not show what a transaction does. Pass only transactions your app built or decoded and checked.
+- Gas is paid with up to 256 coins, the protocol limit. An account that holds more SUI coins may need to merge them first.
 - A passkey's public key is only returned at registration. `KeychainPasskeyAccountStore` syncs accounts through iCloud Keychain by default, like the passkeys themselves; with sync turned off, a passkey used on a new device has no account until `PasskeyAccountRecoverer` recovers its key.
 
 ## Testing
 
 ```bash
 swift test
+SUI_DEVNET_TESTS=1 swift test --filter SuiPasskeyIntegrationTests
 ```
 
 The suite uses Swift Testing and covers:
 
 - **Conformance**: fixtures in `Tests/SuiPasskeyTestSupport/Fixtures` are generated by `Tools/VectorGenerator` with `@mysten/sui`, and the TypeScript SDK verifies each one before it is written.
 - **Differential**: P-256 arithmetic and key recovery are checked against CryptoKit on random keys, and the recovery candidates of every fixture match `PasskeyKeypair.signAndRecover` from the TypeScript SDK.
-- **Security**: tampered flags, foreign relying parties, mismatched challenges and credentials, and signatures from other keys.
+- **Security**: tampered flags, foreign relying parties, mismatched challenges and credentials, signatures from other keys, and a hostile GraphQL node that stalls pagination, inflates gas or answers with foreign effects.
+- **Integration**: `SuiPasskeyIntegrationTests` funds a fresh account from the devnet faucet and sends a passkey-signed transfer through GraphQL. It runs when `SUI_DEVNET_TESTS=1` is set, and the Devnet workflow runs it every night.
 - **Memory**: `LeakTracker` asserts that the authenticator and its authorization session are released once a ceremony completes.
 
 Test doubles live in `SuiPasskeyTestSupport` and keep distinct roles: a stub returns canned ceremonies, a spy records requests, a mock verifies the exact calls an account store receives, an in-memory fake behaves like a real store, and a software authenticator signs real assertions with CryptoKit for any challenge.
@@ -176,7 +194,8 @@ Releases are automated with release-please once CI passes on `main`: merging its
 ## Roadmap
 
 - Passkey multisig with a Secure Enclave secp256r1 key
-- Adapter for [SuiKit](https://github.com/opendive/SuiKit)
+- Move calls and object transfers in the transaction builder
+- Sponsored transactions
 
 ## License
 
