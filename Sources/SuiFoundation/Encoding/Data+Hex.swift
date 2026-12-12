@@ -6,7 +6,10 @@ extension Data {
     /// Creates data from a hexadecimal string, with or without a `0x` prefix.
     public init?(hexString: String) {
         let digits = hexString.hasPrefix("0x") ? hexString.dropFirst(2) : Substring(hexString)
-        guard digits.count.isMultiple(of: 2) else {
+        guard
+            digits.count.isMultiple(of: 2),
+            digits.allSatisfy({ $0.isASCII && $0.isHexDigit })
+        else {
             return nil
         }
         var bytes = [UInt8]()

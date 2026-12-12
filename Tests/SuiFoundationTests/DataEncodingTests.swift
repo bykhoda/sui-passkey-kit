@@ -28,12 +28,20 @@ struct DataEncodingTests {
         #expect(Data(base64URLEncoded: "AAAAA") == nil)
     }
 
+    @Test(
+        "Rejects non-canonical base64url",
+        arguments: ["QR", "QQ==", "QQ=", "A+/A", "A-_A ", " QQ", "Q Q"]
+    )
+    func rejectsNonCanonicalBase64URL(input: String) {
+        #expect(Data(base64URLEncoded: input) == nil)
+    }
+
     @Test("Hex round-trips with and without a prefix", arguments: ["0x00ff10", "00ff10"])
     func hexRoundTrips(input: String) {
         #expect(Data(hexString: input)?.hexString == "00ff10")
     }
 
-    @Test("Rejects malformed hex", arguments: ["0", "0g", "zz"])
+    @Test("Rejects malformed hex", arguments: ["0", "0g", "zz", "+f", "-0", "0x+f", "\u{FF46}\u{FF46}"])
     func rejectsMalformedHex(input: String) {
         #expect(Data(hexString: input) == nil)
     }

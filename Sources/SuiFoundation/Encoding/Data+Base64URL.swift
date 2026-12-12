@@ -1,7 +1,10 @@
 import Foundation
 
 extension Data {
-    /// Creates data from an unpadded base64url string as used by WebAuthn.
+    /// Creates data from a canonical, unpadded base64url string (RFC 4648, section 5).
+    ///
+    /// Padding, characters of the standard base64 alphabet and non-zero trailing bits are rejected,
+    /// so every byte sequence has exactly one accepted encoding, matching the decoder Sui validators use.
     public init?(base64URLEncoded string: String) {
         var base64 = string
             .replacing("-", with: "+")
@@ -16,7 +19,13 @@ extension Data {
         default:
             return nil
         }
-        self.init(base64Encoded: base64)
+        guard
+            let decoded = Data(base64Encoded: base64),
+            decoded.base64URLEncodedString() == string
+        else {
+            return nil
+        }
+        self = decoded
     }
 
     /// Returns an unpadded base64url representation.
