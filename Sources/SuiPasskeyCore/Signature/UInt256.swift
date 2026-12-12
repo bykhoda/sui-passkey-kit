@@ -1,7 +1,9 @@
 import Foundation
 
+/// A fixed-width unsigned integer, just wide enough to compare and reduce P-256 scalars.
 struct UInt256: Comparable, Sendable {
     static let byteCount = 32
+    static let zero = UInt256(words: [0, 0, 0, 0])
 
     private static let wordCount = 4
     private static let bytesPerWord = 8
