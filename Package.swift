@@ -9,6 +9,9 @@ let package = Package(
         .macOS(.v13),
         .visionOS(.v1),
     ],
+    products: [
+        .library(name: "SuiPasskeyKit", targets: ["SuiPasskeyKit"]),
+    ],
     targets: [
         .target(name: "SuiFoundation"),
         .target(
@@ -16,8 +19,12 @@ let package = Package(
             dependencies: ["SuiFoundation"]
         ),
         .target(
+            name: "SuiPasskeyKit",
+            dependencies: ["SuiPasskeyCore"]
+        ),
+        .target(
             name: "SuiPasskeyTestSupport",
-            dependencies: ["SuiFoundation", "SuiPasskeyCore"],
+            dependencies: ["SuiFoundation", "SuiPasskeyKit"],
             path: "Tests/SuiPasskeyTestSupport",
             resources: [.process("Fixtures")]
         ),
@@ -28,6 +35,10 @@ let package = Package(
         .testTarget(
             name: "SuiPasskeyCoreTests",
             dependencies: ["SuiPasskeyCore", "SuiPasskeyTestSupport"]
+        ),
+        .testTarget(
+            name: "SuiPasskeyKitTests",
+            dependencies: ["SuiPasskeyKit", "SuiPasskeyTestSupport"]
         ),
     ],
     swiftLanguageModes: [.v6]

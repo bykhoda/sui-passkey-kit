@@ -1,5 +1,5 @@
 import Foundation
-import SuiPasskeyCore
+import SuiPasskeyKit
 
 extension RegistrationVector {
     public func makeRegistration(

@@ -1,5 +1,5 @@
 import Foundation
-import SuiPasskeyCore
+import SuiPasskeyKit
 
 extension SigningVector {
     public func makeIntentMessage() -> IntentMessage {
