@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.1.0...0.2.0) (2026-12-12)
+
+
+### Features
+
+* recover passkey public keys from two assertions ([#2](https://github.com/bykhoda/sui-passkey-kit/issues/2)) ([5b5bf61](https://github.com/bykhoda/sui-passkey-kit/commit/5b5bf6158f57605c88add7c0776690cdd0f3a842))
+* send SUI through GraphQL with a passkey signature ([#4](https://github.com/bykhoda/sui-passkey-kit/issues/4)) ([3685242](https://github.com/bykhoda/sui-passkey-kit/commit/36852428d5af623d1ebbab76efae9664f920e092))
+
 ## 0.1.0 (2026-12-12)
 
 
