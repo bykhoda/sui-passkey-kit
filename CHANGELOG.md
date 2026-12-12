@@ -1,1 +1,45 @@
 # Changelog
+
+## 0.1.0 (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **kit:** PasskeyRegistrar.init requires a store, and store failures are wrapped in PasskeyPersistenceError.
+* **kit:** PasskeyAuthorizationError.failed carries a domain and a code, and missingAttestationObject is a new case.
+* **kit:** accounts saved by earlier builds are not migrated, and KeychainError adds the unexpectedItemData case.
+* **core:** isValid(for:) is replaced by verify(_:signer:) and isValid(for:signer:); base64EncodedString is now a method.
+
+### Features
+
+* **core:** parse WebAuthn ceremonies and encode SIP-9 passkey signatures ([1027c8c](https://github.com/bykhoda/sui-passkey-kit/commit/1027c8c4a65d8ce6b4acac2b1dc51dbc21e225c6))
+* **core:** verify passkey signatures against an expected signer ([bb1a819](https://github.com/bykhoda/sui-passkey-kit/commit/bb1a8198d102c29a6140d2e173a09c10369cf1ef))
+* **foundation:** add BLAKE2b, BCS and base64url primitives ([96cb5cc](https://github.com/bykhoda/sui-passkey-kit/commit/96cb5cccd261aff7954217910714c84fac93a1bf))
+* **kit:** cancel passkey ceremonies with their task ([1c65df6](https://github.com/bykhoda/sui-passkey-kit/commit/1c65df6786abc4da0a50daf4026662c79ad60030))
+* **kit:** register and sign with platform passkeys ([1a8c2e0](https://github.com/bykhoda/sui-passkey-kit/commit/1a8c2e0963035cc9812c029dd6a2d3b37bdd4a1f))
+* **kit:** report the created account when saving it fails ([0f73717](https://github.com/bykhoda/sui-passkey-kit/commit/0f73717fbf2abc5fdaa569e0ab21aa3cb662a0f6))
+
+
+### Bug Fixes
+
+* **core:** enforce the WebAuthn authenticator data layout ([d2bd2c1](https://github.com/bykhoda/sui-passkey-kit/commit/d2bd2c1ad51a666b0fbc5f2cb5b6e9065f050316))
+* **core:** reject ECDSA scalars outside [1, n - 1] ([bd3728b](https://github.com/bykhoda/sui-passkey-kit/commit/bd3728bb1350c747c86acb1e35a22c026da4b612))
+* **foundation:** accept only canonical base64url and hex digits ([529b65d](https://github.com/bykhoda/sui-passkey-kit/commit/529b65d87bdba9dd1982cc7f77a6654a6925fbde))
+* **foundation:** decode BCS strings exactly and cap sequence lengths ([231a084](https://github.com/bykhoda/sui-passkey-kit/commit/231a084622f354cf2a3f70be18120f2667557f7e))
+* **foundation:** split BLAKE2b word packing for older Swift compilers ([b3671aa](https://github.com/bykhoda/sui-passkey-kit/commit/b3671aaa5b7f654bca271c36ce50f3d7936aed8c))
+* **kit:** order Keychain items created at the same time by name ([c53f386](https://github.com/bykhoda/sui-passkey-kit/commit/c53f386a0a7c51d4716813aea98d2662dd93a6ea))
+* **kit:** store each passkey account in its own Keychain item ([9f0bccc](https://github.com/bykhoda/sui-passkey-kit/commit/9f0bccc01bbde3fcd6ffac62b5975ed259f38598))
+
+
+### Refactoring
+
+* **foundation:** limit encoding and hashing helpers to the package ([1ae5d35](https://github.com/bykhoda/sui-passkey-kit/commit/1ae5d35ca58261fae2988801bc02a1ff903a9a3c))
+
+
+### Documentation
+
+* add DocC catalog and contributor workflow ([c56b187](https://github.com/bykhoda/sui-passkey-kit/commit/c56b187010a55c6f0acbf7d809be81510860f4a8))
+* add README and changelog ([9e73b22](https://github.com/bykhoda/sui-passkey-kit/commit/9e73b22e9f2bfacc7954e060f669b9a0b9687437))
+* document the public API and state the security limits ([1ef5a81](https://github.com/bykhoda/sui-passkey-kit/commit/1ef5a81d42dc09a6f948b10cabfaa9abdfa9c32d))
+
+## Changelog
