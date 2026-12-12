@@ -11,6 +11,13 @@ struct PlatformPasskeyAuthenticatorTests {
 
     private let performer = AuthorizationPerformerSpy()
 
+    @Test("Exposes the relying party it was created for")
+    func exposesRelyingParty() {
+        let authenticator = PlatformPasskeyAuthenticator(relyingPartyID: Self.relyingPartyID) { ASPresentationAnchor() }
+
+        #expect(authenticator.relyingPartyID == Self.relyingPartyID)
+    }
+
     @Test("Builds a user-verified assertion request for the allowed credentials")
     func buildsAssertionRequest() async throws {
         let authenticator = makeAuthenticator()

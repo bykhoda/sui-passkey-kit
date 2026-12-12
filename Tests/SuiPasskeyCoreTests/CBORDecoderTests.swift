@@ -48,18 +48,21 @@ struct CBORDecoderTests {
         (Data([0x00]), .unsignedInteger(0)),
         (Data([0x18, 0x18]), .unsignedInteger(24)),
         (Data([0x19, 0x01, 0x00]), .unsignedInteger(256)),
+        (Data([0x1A, 0x00, 0x01, 0x00, 0x00]), .unsignedInteger(65_536)),
         (Data([0x20]), .negativeInteger(0)),
         (Data([0x38, 0x18]), .negativeInteger(24)),
         (Data([0x43, 0x01, 0x02, 0x03]), .byteString(Data([0x01, 0x02, 0x03]))),
         (Data([0x63, 0x66, 0x6D, 0x74]), .textString("fmt")),
         (Data([0x82, 0x01, 0x02]), .array([.unsignedInteger(1), .unsignedInteger(2)])),
         (Data([0xA1, 0x01, 0xF5]), .map([.unsignedInteger(1): .boolean(true)])),
+        (Data([0xF4]), .boolean(false)),
         (Data([0xF6]), .null),
     ]
 
     private static let malformedCases: [(Data, CBORError)] = [
         (Data(), .unexpectedEndOfData),
         (Data([0x43, 0x01]), .unexpectedEndOfData),
+        (Data([0x19, 0x01]), .unexpectedEndOfData),
         (Data([0x9B, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]), .unexpectedEndOfData),
         (Data([0x5F]), .unsupportedAdditionalInformation(31)),
         (Data([0xC0, 0x00]), .unsupportedMajorType(6)),

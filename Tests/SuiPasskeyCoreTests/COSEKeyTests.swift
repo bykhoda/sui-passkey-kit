@@ -59,11 +59,13 @@ extension COSEKeyTests {
         Fixture(name: "OKP key type", bytes: encodeKey(keyType: 0x01)),
         Fixture(name: "EdDSA algorithm", bytes: encodeKey(algorithm: 0x27)),
         Fixture(name: "P-384 curve", bytes: encodeKey(curve: 0x02)),
+        Fixture(name: "key type that is not an integer", bytes: encodeKey(keyType: 0x60)),
     ]
 
     static let malformedCoordinates: [Fixture] = [
         Fixture(name: "short x", bytes: encodeKey(xCoordinate: xCoordinate.dropLast())),
         Fixture(name: "long y", bytes: encodeKey(yCoordinate: yCoordinate + Data([0x00]))),
+        Fixture(name: "x as a text string", bytes: encodeKey(xCoordinate: Data(repeating: 0x41, count: 32), xCoordinateHeader: 0x78)),
     ]
 
     private static func encodeKey(
@@ -71,10 +73,11 @@ extension COSEKeyTests {
         algorithm: UInt8 = 0x26,
         curve: UInt8 = 0x01,
         xCoordinate: Data = xCoordinate,
+        xCoordinateHeader: UInt8 = 0x58,
         yCoordinate: Data = yCoordinate
     ) -> Data {
         Data([0xA5, 0x01, keyType, 0x03, algorithm, 0x20, curve])
-            + Data([0x21, 0x58, UInt8(xCoordinate.count)]) + xCoordinate
+            + Data([0x21, xCoordinateHeader, UInt8(xCoordinate.count)]) + xCoordinate
             + Data([0x22, 0x58, UInt8(yCoordinate.count)]) + yCoordinate
     }
 

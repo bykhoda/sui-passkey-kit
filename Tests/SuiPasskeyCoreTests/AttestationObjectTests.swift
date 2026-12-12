@@ -47,5 +47,6 @@ extension AttestationObjectTests {
         Data([0xA0]),
         Data([0xA1, 0x63]) + Data("fmt".utf8) + Data([0x64]) + Data("none".utf8),
         Data([0x80]),
+        Data([0xA2, 0x63]) + Data("fmt".utf8) + Data([0x01, 0x68]) + Data("authData".utf8) + Data([0x40]),
     ]
 }

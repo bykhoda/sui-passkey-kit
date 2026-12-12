@@ -24,6 +24,15 @@ struct PasskeyRegistrationVerifierTests {
         }
     }
 
+    @Test("Rejects client data that is not the expected JSON", arguments: ["not json", #"{"type":"webauthn.create"}"#])
+    func rejectsMalformedClientData(clientDataJSON: String) {
+        let registration = vectors.registration
+
+        #expect(throws: PasskeyError.malformedClientData) {
+            try verifier.verify(registration.makeRegistration(clientDataJSON: clientDataJSON), challenge: registration.challenge)
+        }
+    }
+
     @Test("Rejects client data from an assertion ceremony")
     func rejectsAssertionClientData() {
         let registration = vectors.registration

@@ -71,6 +71,21 @@ struct PasskeyAssertionVerifierTests {
         }
     }
 
+    @Test("Rejects client data that is not UTF-8")
+    func rejectsNonUTF8ClientData() throws {
+        let vector = vectors.signing[0]
+        let assertion = PasskeyAssertion(
+            credentialID: vectors.credentialID,
+            authenticatorData: vector.authenticatorData,
+            clientDataJSON: Data([0xC3, 0x28]),
+            signature: vector.derSignature
+        )
+
+        #expect(throws: PasskeyError.malformedClientData) {
+            try verifier.verify(assertion, challenge: vector.digest, publicKey: publicKey())
+        }
+    }
+
     @Test("Rejects a signature over different client data")
     func rejectsSignatureOverDifferentData() throws {
         let transaction = vectors.signing[0]

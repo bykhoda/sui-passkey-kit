@@ -87,6 +87,17 @@ struct PasskeyRegistrarTests {
         #expect(await store.isSatisfied)
     }
 
+    @Test("Issues a fresh challenge, so a replayed registration is rejected", .tags(.security))
+    func rejectsReplayedRegistration() async {
+        let store = PasskeyAccountStoreMock()
+        let registrar = PasskeyRegistrar(authenticator: PasskeyAuthenticatorStub(), store: store)
+
+        await #expect(throws: PasskeyError.challengeMismatch) {
+            try await registrar.register(userName: "alice")
+        }
+        #expect(await store.isSatisfied)
+    }
+
     @Test("Hands back the created account when saving it fails")
     func reportsCreatedAccountWhenSaveFails() async throws {
         let failure = KeychainError.unexpectedStatus(-25_299)
