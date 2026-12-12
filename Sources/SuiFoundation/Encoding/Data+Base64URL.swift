@@ -5,7 +5,7 @@ extension Data {
     ///
     /// Padding, characters of the standard base64 alphabet and non-zero trailing bits are rejected,
     /// so every byte sequence has exactly one accepted encoding, matching the decoder Sui validators use.
-    public init?(base64URLEncoded string: String) {
+    package init?(base64URLEncoded string: String) {
         var base64 = string
             .replacing("-", with: "+")
             .replacing("_", with: "/")
@@ -29,7 +29,7 @@ extension Data {
     }
 
     /// Returns an unpadded base64url representation.
-    public func base64URLEncodedString() -> String {
+    package func base64URLEncodedString() -> String {
         base64EncodedString()
             .replacing("+", with: "-")
             .replacing("/", with: "_")

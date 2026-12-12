@@ -4,7 +4,7 @@ extension Data {
     private static let lowercaseHexDigits = Array("0123456789abcdef")
 
     /// Creates data from a hexadecimal string, with or without a `0x` prefix.
-    public init?(hexString: String) {
+    package init?(hexString: String) {
         let digits = hexString.hasPrefix("0x") ? hexString.dropFirst(2) : Substring(hexString)
         guard
             digits.count.isMultiple(of: 2),
@@ -27,7 +27,7 @@ extension Data {
     }
 
     /// Returns a lowercase hexadecimal representation without a prefix.
-    public var hexString: String {
+    package var hexString: String {
         String(flatMap { byte in
             [Self.lowercaseHexDigits[Int(byte >> 4)], Self.lowercaseHexDigits[Int(byte & 0x0F)]]
         })

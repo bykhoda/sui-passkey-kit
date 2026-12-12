@@ -1,20 +1,20 @@
 import Foundation
 
 /// Reads values encoded with Binary Canonical Serialization.
-public struct BCSDecoder: Sendable {
+package struct BCSDecoder: Sendable {
     private let data: Data
     private var offset: Int
 
-    public init(data: Data) {
+    package init(data: Data) {
         self.data = data
         offset = data.startIndex
     }
 
-    public var isAtEnd: Bool {
+    package var isAtEnd: Bool {
         offset == data.endIndex
     }
 
-    public mutating func decodeByte() throws(BCSError) -> UInt8 {
+    package mutating func decodeByte() throws(BCSError) -> UInt8 {
         guard offset < data.endIndex else {
             throw .unexpectedEndOfData
         }
@@ -22,7 +22,7 @@ public struct BCSDecoder: Sendable {
         return data[offset]
     }
 
-    public mutating func decodeRawBytes(count: Int) throws(BCSError) -> Data {
+    package mutating func decodeRawBytes(count: Int) throws(BCSError) -> Data {
         guard (0...(data.endIndex - offset)).contains(count) else {
             throw .unexpectedEndOfData
         }
@@ -31,7 +31,7 @@ public struct BCSDecoder: Sendable {
     }
 
     /// Decodes a canonical unsigned LEB128 integer that fits into `UInt32`.
-    public mutating func decodeULEB128() throws(BCSError) -> Int {
+    package mutating func decodeULEB128() throws(BCSError) -> Int {
         var value: UInt64 = 0
         var shift: UInt64 = 0
         while true {
@@ -55,7 +55,7 @@ public struct BCSDecoder: Sendable {
     }
 
     /// Decodes a length-prefixed `vector<u8>`.
-    public mutating func decodeByteVector() throws(BCSError) -> Data {
+    package mutating func decodeByteVector() throws(BCSError) -> Data {
         let count = try decodeULEB128()
         guard count <= BCS.maximumSequenceLength else {
             throw .sequenceTooLong
@@ -64,7 +64,7 @@ public struct BCSDecoder: Sendable {
     }
 
     /// Decodes a length-prefixed UTF-8 string, keeping every byte, including a leading byte order mark.
-    public mutating func decodeString() throws(BCSError) -> String {
+    package mutating func decodeString() throws(BCSError) -> String {
         try Self.decodeUTF8(decodeByteVector())
     }
 

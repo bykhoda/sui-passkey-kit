@@ -3,8 +3,8 @@ import Foundation
 /// A BLAKE2b hasher as specified in RFC 7693.
 ///
 /// Sui derives addresses and intent digests with BLAKE2b-256.
-public struct Blake2b: Sendable {
-    public static let maximumOutputLength = 64
+package struct Blake2b: Sendable {
+    package static let maximumOutputLength = 64
 
     private static let blockLength = 128
     private static let roundCount = 12
@@ -46,7 +46,7 @@ public struct Blake2b: Sendable {
 
     /// Creates an unkeyed hasher.
     /// - Parameter outputLength: The digest length in bytes, from 1 to 64.
-    public init(outputLength: Int = 32) {
+    package init(outputLength: Int = 32) {
         precondition(
             (1...Self.maximumOutputLength).contains(outputLength),
             "BLAKE2b output length must be between 1 and \(Self.maximumOutputLength) bytes"
@@ -58,14 +58,14 @@ public struct Blake2b: Sendable {
     }
 
     /// Computes the digest of `data` in a single pass.
-    public static func hash(_ data: some DataProtocol, outputLength: Int = 32) -> Data {
+    package static func hash(_ data: some DataProtocol, outputLength: Int = 32) -> Data {
         var hasher = Blake2b(outputLength: outputLength)
         hasher.update(data)
         return hasher.finalize()
     }
 
     /// Absorbs `data` into the hash state.
-    public mutating func update(_ data: some DataProtocol) {
+    package mutating func update(_ data: some DataProtocol) {
         var input = [UInt8](data)[...]
         while !input.isEmpty {
             if buffer.count == Self.blockLength {
@@ -80,7 +80,7 @@ public struct Blake2b: Sendable {
     }
 
     /// Returns the digest of all absorbed data without mutating the hasher.
-    public func finalize() -> Data {
+    package func finalize() -> Data {
         var hasher = self
         hasher.incrementByteCount(by: hasher.buffer.count)
         hasher.buffer.append(contentsOf: repeatElement(0, count: Self.blockLength - hasher.buffer.count))
