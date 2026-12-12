@@ -1,14 +1,15 @@
-import AuthenticationServices
+import Foundation
 
-enum AuthorizedCredential: Sendable {
+/// The ceremony result extracted from an AuthenticationServices credential.
+enum AuthorizedCredential: Equatable, Sendable {
     case registration(PasskeyRegistration)
     case assertion(PasskeyAssertion)
 
-    init(credential: any ASAuthorizationCredential) throws {
+    init(credential: Any) throws(PasskeyAuthorizationError) {
         switch credential {
-        case let registration as ASAuthorizationPlatformPublicKeyCredentialRegistration:
+        case let registration as any PlatformRegistrationCredential:
             guard let attestationObject = registration.rawAttestationObject else {
-                throw PasskeyAuthorizationError.unexpectedCredential
+                throw .missingAttestationObject
             }
             self = .registration(
                 PasskeyRegistration(
@@ -17,17 +18,23 @@ enum AuthorizedCredential: Sendable {
                     clientDataJSON: registration.rawClientDataJSON
                 )
             )
-        case let assertion as ASAuthorizationPlatformPublicKeyCredentialAssertion:
+        case let assertion as any PlatformAssertionCredential:
+            guard
+                let authenticatorData = assertion.authenticatorDataIfPresent,
+                let signature = assertion.signatureIfPresent
+            else {
+                throw .unexpectedCredential
+            }
             self = .assertion(
                 PasskeyAssertion(
                     credentialID: assertion.credentialID,
-                    authenticatorData: assertion.rawAuthenticatorData,
+                    authenticatorData: authenticatorData,
                     clientDataJSON: assertion.rawClientDataJSON,
-                    signature: assertion.signature
+                    signature: signature
                 )
             )
         default:
-            throw PasskeyAuthorizationError.unexpectedCredential
+            throw .unexpectedCredential
         }
     }
 }

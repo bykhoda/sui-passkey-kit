@@ -149,7 +149,6 @@ Releases are automated with release-please: merging its release pull request tag
 
 - Public key recovery from two assertions, for passkeys synced to a new device
 - Passkey multisig with a Secure Enclave secp256r1 key
-- Cancellation of in-flight ceremonies
 - Adapter for [SuiKit](https://github.com/opendive/SuiKit)
 
 ## License

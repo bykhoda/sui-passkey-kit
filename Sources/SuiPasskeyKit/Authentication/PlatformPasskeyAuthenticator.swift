@@ -2,7 +2,8 @@ import AuthenticationServices
 
 /// Performs passkey ceremonies with the platform authenticator through AuthenticationServices.
 ///
-/// The relying party must be listed in the app's `webcredentials` associated domains.
+/// The relying party must be listed in the app's `webcredentials` associated domains. One ceremony runs at a time;
+/// cancelling the calling task dismisses the system sheet and throws `CancellationError`.
 @MainActor
 public final class PlatformPasskeyAuthenticator: PasskeyAuthenticating {
     nonisolated public let relyingPartyID: String
@@ -42,6 +43,7 @@ public final class PlatformPasskeyAuthenticator: PasskeyAuthenticating {
             userID: userID
         )
         request.userVerificationPreference = .required
+        request.attestationPreference = .none
         guard case .registration(let registration) = try await perform(request) else {
             throw PasskeyAuthorizationError.unexpectedCredential
         }
@@ -65,14 +67,19 @@ public final class PlatformPasskeyAuthenticator: PasskeyAuthenticating {
     }
 
     private func perform(_ request: ASAuthorizationRequest) async throws -> AuthorizedCredential {
+        try Task.checkCancellation()
         guard activeSession == nil else {
             throw PasskeyAuthorizationError.requestInProgress
         }
+        let session = AuthorizationSession(presentationAnchor: presentationAnchor)
+        activeSession = session
         defer { activeSession = nil }
-        return try await withCheckedThrowingContinuation { continuation in
-            let session = AuthorizationSession(presentationAnchor: presentationAnchor, continuation: continuation)
-            activeSession = session
-            performer.perform([request], session: session)
+        return try await withTaskCancellationHandler {
+            try await session.run { performer.perform([request], session: $0) }
+        } onCancel: {
+            Task { @MainActor in
+                session.cancel()
+            }
         }
     }
 }
