@@ -1,4 +1,5 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { bcs, toBase64 } from '@mysten/bcs';
 import { messageWithIntent } from '@mysten/sui/cryptography';
 import { PasskeyKeypair, PasskeyPublicKey } from '@mysten/sui/keypairs/passkey';
@@ -157,5 +158,6 @@ const vectors = {
 };
 
 const output = process.argv[2] ?? 'ConformanceVectors.json';
+mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, `${JSON.stringify(vectors, null, 2)}\n`);
 console.log(`wrote ${output}`);
