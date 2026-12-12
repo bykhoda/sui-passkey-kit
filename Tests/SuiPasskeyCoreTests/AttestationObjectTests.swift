@@ -27,21 +27,25 @@ struct AttestationObjectTests {
         }
     }
 
-    @Test("Rejects keys that are not ES256")
-    func rejectsUnsupportedAlgorithm() throws {
-        let eddsaKey = vectors.registration.coseKey.replacingByte(at: 4, with: 0x27)
-        var decoder = CBORDecoder(data: eddsaKey)
-        let value = try decoder.decodeValue()
-
-        #expect(throws: PasskeyError.unsupportedPublicKeyAlgorithm) {
-            try COSEKey(cbor: value)
+    @Test("Rejects objects without a format or authenticator data", arguments: AttestationObjectTests.incompleteObjects)
+    func rejectsIncompleteObject(object: Data) {
+        #expect(throws: PasskeyError.malformedAttestationObject) {
+            try AttestationObject(rawValue: object)
         }
     }
 
-    @Test("Rejects authenticator data shorter than the fixed header")
-    func rejectsShortAuthenticatorData() {
-        #expect(throws: PasskeyError.malformedAuthenticatorData) {
-            try AuthenticatorData(rawValue: Data(repeating: 0, count: 36))
+    @Test("Rejects trailing bytes after the attestation object")
+    func rejectsTrailingBytes() {
+        #expect(throws: PasskeyError.malformedAttestationObject) {
+            try AttestationObject(rawValue: vectors.registration.attestationObject + Data([0x00]))
         }
     }
+}
+
+extension AttestationObjectTests {
+    static let incompleteObjects: [Data] = [
+        Data([0xA0]),
+        Data([0xA1, 0x63]) + Data("fmt".utf8) + Data([0x64]) + Data("none".utf8),
+        Data([0x80]),
+    ]
 }

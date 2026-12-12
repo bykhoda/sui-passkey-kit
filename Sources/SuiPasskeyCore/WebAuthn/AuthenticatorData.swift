@@ -1,9 +1,12 @@
 internal import CryptoKit
 import Foundation
 
+/// The authenticator data structure defined in WebAuthn Level 3, section 6.1.
 struct AuthenticatorData: Equatable, Sendable {
     private static let relyingPartyIDHashLength = 32
-    private static let minimumLength = 37
+    private static let flagsLength = 1
+    private static let signatureCounterLength = 4
+    private static let headerLength = relyingPartyIDHashLength + flagsLength + signatureCounterLength
 
     let relyingPartyIDHash: Data
     let flags: AuthenticatorFlags
@@ -12,16 +15,25 @@ struct AuthenticatorData: Equatable, Sendable {
 
     init(rawValue: Data) throws(PasskeyError) {
         let bytes = [UInt8](rawValue)
-        guard bytes.count >= Self.minimumLength else {
+        guard bytes.count >= Self.headerLength else {
             throw .malformedAuthenticatorData
         }
-        relyingPartyIDHash = Data(bytes[0..<Self.relyingPartyIDHashLength])
-        flags = AuthenticatorFlags(rawValue: bytes[Self.relyingPartyIDHashLength])
-        signatureCounter = bytes[(Self.relyingPartyIDHashLength + 1)..<Self.minimumLength].reduce(0) { $0 << 8 | UInt32($1) }
+        let flagsIndex = Self.relyingPartyIDHashLength
+        relyingPartyIDHash = Data(bytes[..<flagsIndex])
+        flags = AuthenticatorFlags(rawValue: bytes[flagsIndex])
+        signatureCounter = bytes[(flagsIndex + Self.flagsLength)..<Self.headerLength].reduce(0) { $0 << 8 | UInt32($1) }
+
+        var remainder = bytes[Self.headerLength...]
         if flags.contains(.attestedCredentialData) {
-            attestedCredentialData = try AttestedCredentialData(bytes: bytes[Self.minimumLength...])
+            attestedCredentialData = try AttestedCredentialData(consuming: &remainder)
         } else {
             attestedCredentialData = nil
+        }
+        if flags.contains(.extensionData) {
+            try Self.skipExtensions(in: &remainder)
+        }
+        guard remainder.isEmpty else {
+            throw .malformedAuthenticatorData
         }
     }
 
@@ -35,5 +47,13 @@ struct AuthenticatorData: Equatable, Sendable {
         guard flags.contains(.userVerified) else {
             throw .userNotVerified
         }
+    }
+
+    private static func skipExtensions(in bytes: inout ArraySlice<UInt8>) throws(PasskeyError) {
+        var decoder = CBORDecoder(data: Data(bytes))
+        guard case .map = try? decoder.decodeValue() else {
+            throw .malformedAuthenticatorData
+        }
+        bytes = bytes.dropFirst(decoder.consumedByteCount)
     }
 }

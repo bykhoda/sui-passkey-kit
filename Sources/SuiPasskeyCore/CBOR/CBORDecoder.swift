@@ -15,6 +15,10 @@ struct CBORDecoder {
         offset == data.endIndex
     }
 
+    var consumedByteCount: Int {
+        offset - data.startIndex
+    }
+
     mutating func decodeValue() throws(CBORError) -> CBORValue {
         try decodeValue(depth: 0)
     }
