@@ -102,10 +102,8 @@ package struct Blake2b: Sendable {
     }
 
     private mutating func compress(_ block: [UInt8], isFinalBlock: Bool) {
-        let messageWords = (0..<16).map { wordIndex in
-            (0..<8).reduce(UInt64(0)) { word, byteIndex in
-                word | UInt64(block[wordIndex * 8 + byteIndex]) << UInt64(8 * byteIndex)
-            }
+        let messageWords = (0..<16).map { (wordIndex: Int) -> UInt64 in
+            Self.littleEndianWord(in: block, at: wordIndex * 8)
         }
 
         var work = state + Self.initializationVector
@@ -125,6 +123,15 @@ package struct Blake2b: Sendable {
         for index in 0..<8 {
             state[index] ^= work[index] ^ work[index + 8]
         }
+    }
+
+    private static func littleEndianWord(in bytes: [UInt8], at offset: Int) -> UInt64 {
+        var word: UInt64 = 0
+        for byteIndex in 0..<8 {
+            let byte = UInt64(bytes[offset + byteIndex])
+            word |= byte << UInt64(8 * byteIndex)
+        }
+        return word
     }
 
     private static func mix(_ work: inout [UInt64], _ indices: [Int], _ x: UInt64, _ y: UInt64) {
