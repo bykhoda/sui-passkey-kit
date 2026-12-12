@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.swift')
+[ -z "$staged_files" ] && exit 0
+
+if ! command -v swiftlint >/dev/null 2>&1; then
+  echo "error: SwiftLint is required. Install it with 'brew install swiftlint'." >&2
+  exit 1
+fi
+
+echo "$staged_files" | xargs swiftlint lint --strict --quiet --force-exclude
