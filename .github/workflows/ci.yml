@@ -13,13 +13,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  LATEST_XCODE: "26.6"
+
 jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
-    container: ghcr.io/realm/swiftlint:latest
+    container: ghcr.io/realm/swiftlint:0.65.1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: SwiftLint
         run: swiftlint lint --strict --reporter github-actions-logging
 
@@ -28,7 +31,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Validate pull request title
@@ -48,79 +51,75 @@ jobs:
           done
 
   test:
-    name: Test
-    runs-on: macos-15
+    name: Test (Xcode ${{ matrix.xcode }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - xcode: "16.4"
+            runner: macos-15
+          - xcode: "26.6"
+            runner: macos-26
     steps:
-      - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: latest-stable
-      - name: Build
-        run: swift build --build-tests
+          xcode-version: ${{ matrix.xcode }}
       - name: Test
-        run: swift test --skip-build --parallel --enable-code-coverage
+        run: swift test --parallel --enable-code-coverage
       - name: Coverage
+        if: matrix.xcode == env.LATEST_XCODE
         run: |
-          BIN_PATH="$(swift build --show-bin-path)"
           {
             echo '### Coverage'
             echo '```'
-            xcrun llvm-cov report \
-              "$BIN_PATH/SuiPasskeyKitPackageTests.xctest/Contents/MacOS/SuiPasskeyKitPackageTests" \
-              -instr-profile "$BIN_PATH/codecov/default.profdata" \
-              -ignore-filename-regex "Tests/|\.build/"
+            make --no-print-directory coverage-report
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   sanitizers:
     name: Sanitizer (${{ matrix.sanitizer }})
-    runs-on: macos-15
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix:
         sanitizer: [thread, address]
     steps:
-      - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: latest-stable
+          xcode-version: ${{ env.LATEST_XCODE }}
       - name: Test
         run: swift test --sanitize=${{ matrix.sanitizer }}
 
   platforms:
-    name: Build (${{ matrix.name }})
-    runs-on: macos-15
+    name: Build (${{ matrix.destination }})
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: iOS
-            destination: generic/platform=iOS
-          - name: iOS Simulator
-            destination: generic/platform=iOS Simulator
-          - name: macOS
-            destination: generic/platform=macOS
+        destination:
+          - generic/platform=iOS
+          - generic/platform=iOS Simulator
+          - generic/platform=macOS
+          - generic/platform=visionOS
+          - generic/platform=visionOS Simulator
     steps:
-      - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: latest-stable
+          xcode-version: ${{ env.LATEST_XCODE }}
       - name: Build
         run: xcodebuild build -scheme SuiPasskeyKit -destination "${{ matrix.destination }}" -quiet
 
   documentation:
     name: Documentation
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: latest-stable
+          xcode-version: ${{ env.LATEST_XCODE }}
       - name: Build DocC archive
-        run: |
-          xcodebuild docbuild \
-            -scheme SuiPasskeyKit \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath .build/docbuild \
-            OTHER_DOCC_FLAGS="--warnings-as-errors" \
-            -quiet
+        run: make docs DOCC_FLAGS=--warnings-as-errors
