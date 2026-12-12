@@ -1,18 +1,29 @@
 import Foundation
+internal import SuiFoundation
 
-/// Stores passkey accounts in the Keychain.
+/// Stores passkey accounts in the Keychain, one item per credential.
+///
+/// Every instance with the same service and access group reads and writes the same items, so the Keychain
+/// itself is the single source of truth and instances never overwrite each other's accounts.
 public actor KeychainPasskeyAccountStore: PasskeyAccountStore {
     public static let defaultService = "io.github.bykhoda.SuiPasskeyKit"
-
-    private static let itemAccount = "accounts"
 
     private let service: String
     private let keychain: any KeychainClient
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    public init(service: String = KeychainPasskeyAccountStore.defaultService) {
-        self.init(service: service, keychain: SystemKeychainClient())
+    /// - Parameters:
+    ///   - service: The Keychain service that groups the accounts.
+    ///   - accessGroup: A Keychain access group to share accounts with app extensions, or `nil` for the app's default group.
+    ///   - isSynchronizable: Whether accounts sync through iCloud Keychain. Passkeys sync there too, and a passkey
+    ///     without its stored public key cannot sign until the key is recovered, so syncing is the default.
+    public init(
+        service: String = KeychainPasskeyAccountStore.defaultService,
+        accessGroup: String? = nil,
+        isSynchronizable: Bool = true
+    ) {
+        self.init(service: service, keychain: SystemKeychainClient(accessGroup: accessGroup, isSynchronizable: isSynchronizable))
     }
 
     init(service: String, keychain: any KeychainClient) {
@@ -20,28 +31,37 @@ public actor KeychainPasskeyAccountStore: PasskeyAccountStore {
         self.keychain = keychain
     }
 
+    /// Returns the stored accounts, oldest first.
+    ///
+    /// - Throws: ``PasskeyAccountStoreError/corruptedAccount(credentialID:)`` for a record that cannot be read,
+    ///   or a ``KeychainError``.
     public func accounts() throws -> [PasskeyAccount] {
-        guard let data = try keychain.read(service: service, account: Self.itemAccount) else {
-            return []
-        }
-        return try decoder.decode([PasskeyAccount].self, from: data)
+        try keychain.items(service: service).map(decodeAccount)
     }
 
+    /// Saves `account`, replacing the account stored for the same credential.
     public func save(_ account: PasskeyAccount) throws {
-        var updatedAccounts = try accounts().filter { $0.credentialID != account.credentialID }
-        updatedAccounts.append(account)
-        try persist(updatedAccounts)
+        let record = try encoder.encode(StoredPasskeyAccount(account))
+        try keychain.write(record, service: service, account: account.credentialID.base64URLEncodedString())
     }
 
     public func removeAccount(credentialID: Data) throws {
-        try persist(accounts().filter { $0.credentialID != credentialID })
+        try keychain.delete(service: service, account: credentialID.base64URLEncodedString())
     }
 
-    private func persist(_ accounts: [PasskeyAccount]) throws {
-        if accounts.isEmpty {
-            try keychain.delete(service: service, account: Self.itemAccount)
-        } else {
-            try keychain.write(encoder.encode(accounts), service: service, account: Self.itemAccount)
+    /// Removes every account of this store's service.
+    public func removeAllAccounts() throws {
+        try keychain.deleteAll(service: service)
+    }
+
+    private func decodeAccount(from item: KeychainItem) throws -> PasskeyAccount {
+        guard let credentialID = Data(base64URLEncoded: item.account) else {
+            throw KeychainError.unexpectedItemData
+        }
+        do {
+            return try decoder.decode(StoredPasskeyAccount.self, from: item.data).account(credentialID: credentialID)
+        } catch {
+            throw PasskeyAccountStoreError.corruptedAccount(credentialID: credentialID)
         }
     }
 }

@@ -20,7 +20,7 @@ let package = Package(
         ),
         .target(
             name: "SuiPasskeyKit",
-            dependencies: ["SuiPasskeyCore"]
+            dependencies: ["SuiFoundation", "SuiPasskeyCore"]
         ),
         .target(
             name: "SuiPasskeyTestSupport",

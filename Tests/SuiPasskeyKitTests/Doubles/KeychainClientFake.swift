@@ -2,30 +2,57 @@ import Foundation
 import os
 @testable import SuiPasskeyKit
 
+/// An in-memory Keychain that keeps items per service in insertion order and can be told to fail.
 final class KeychainClientFake: KeychainClient {
-    private let items: OSAllocatedUnfairLock<[String: Data]>
-
-    init(items: [String: Data] = [:]) {
-        self.items = OSAllocatedUnfairLock(initialState: items)
+    private struct State {
+        var items: [String: [KeychainItem]] = [:]
+        var failure: KeychainError?
     }
 
-    var storedItemCount: Int {
-        items.withLock { $0.count }
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    init(items: [String: [KeychainItem]] = [:]) {
+        state.withLock { $0.items = items }
     }
 
-    func read(service: String, account: String) throws -> Data? {
-        items.withLock { $0[Self.key(service: service, account: account)] }
+    func items(forService service: String) -> [KeychainItem] {
+        state.withLock { $0.items[service] ?? [] }
     }
 
-    func write(_ data: Data, service: String, account: String) throws {
-        items.withLock { $0[Self.key(service: service, account: account)] = data }
+    func failEveryCall(with failure: KeychainError) {
+        state.withLock { $0.failure = failure }
     }
 
-    func delete(service: String, account: String) throws {
-        _ = items.withLock { $0.removeValue(forKey: Self.key(service: service, account: account)) }
+    func items(service: String) throws(KeychainError) -> [KeychainItem] {
+        try perform { $0.items[service] ?? [] }
     }
 
-    static func key(service: String, account: String) -> String {
-        "\(service)/\(account)"
+    func write(_ data: Data, service: String, account: String) throws(KeychainError) {
+        try perform { state in
+            let item = KeychainItem(account: account, data: data)
+            if let index = state.items[service]?.firstIndex(where: { $0.account == account }) {
+                state.items[service]?[index] = item
+            } else {
+                state.items[service, default: []].append(item)
+            }
+        }
+    }
+
+    func delete(service: String, account: String) throws(KeychainError) {
+        try perform { $0.items[service]?.removeAll { $0.account == account } }
+    }
+
+    func deleteAll(service: String) throws(KeychainError) {
+        try perform { $0.items[service] = nil }
+    }
+
+    private func perform<Result: Sendable>(_ body: @Sendable (inout State) -> Result) throws(KeychainError) -> Result {
+        let outcome: Swift.Result<Result, KeychainError> = state.withLock { state in
+            if let failure = state.failure {
+                return .failure(failure)
+            }
+            return .success(body(&state))
+        }
+        return try outcome.get()
     }
 }

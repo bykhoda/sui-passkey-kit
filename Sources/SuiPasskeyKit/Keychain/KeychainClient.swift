@@ -1,7 +1,10 @@
 import Foundation
 
+/// Stores generic password items for one service.
 protocol KeychainClient: Sendable {
-    func read(service: String, account: String) throws -> Data?
-    func write(_ data: Data, service: String, account: String) throws
-    func delete(service: String, account: String) throws
+    /// Returns every item of `service`, oldest first.
+    func items(service: String) throws(KeychainError) -> [KeychainItem]
+    func write(_ data: Data, service: String, account: String) throws(KeychainError)
+    func delete(service: String, account: String) throws(KeychainError)
+    func deleteAll(service: String) throws(KeychainError)
 }

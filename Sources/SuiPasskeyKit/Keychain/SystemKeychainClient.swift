@@ -1,55 +1,119 @@
 import Foundation
 import Security
 
+/// Generic password storage in the data protection keychain.
+///
+/// Synchronizable items follow the user's passkeys through iCloud Keychain; others never leave the device.
 struct SystemKeychainClient: KeychainClient {
-    func read(service: String, account: String) throws -> Data? {
-        var query = baseQuery(service: service, account: account)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
+    private let accessGroup: String?
+    private let isSynchronizable: Bool
+    private let services: any KeychainServices
 
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
+    init(accessGroup: String?, isSynchronizable: Bool, services: any KeychainServices = SystemKeychainServices()) {
+        self.accessGroup = accessGroup
+        self.isSynchronizable = isSynchronizable
+        self.services = services
+    }
+
+    func items(service: String) throws(KeychainError) -> [KeychainItem] {
+        var query = baseQuery(service: service)
+        query[kSecMatchLimit as String] = kSecMatchLimitAll
+        query[kSecReturnAttributes as String] = true
+        query[kSecReturnData as String] = true
+
+        let (status, result) = services.copyMatching(query)
         switch status {
         case errSecSuccess:
-            return result as? Data
+            guard let attributeSets = result as? [[String: Any]] else {
+                throw .unexpectedItemData
+            }
+            return try attributeSets
+                .map(Self.datedItem)
+                .sorted { $0.creationDate < $1.creationDate }
+                .map(\.item)
         case errSecItemNotFound:
-            return nil
+            return []
         default:
-            throw KeychainError.unexpectedStatus(status)
+            throw .unexpectedStatus(status)
         }
     }
 
-    func write(_ data: Data, service: String, account: String) throws {
-        let query = baseQuery(service: service, account: account)
-        let updateStatus = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        switch updateStatus {
+    func write(_ data: Data, service: String, account: String) throws(KeychainError) {
+        let query = itemQuery(service: service, account: account)
+        let status = services.update(query, with: [kSecValueData as String: data])
+        switch status {
         case errSecSuccess:
             return
         case errSecItemNotFound:
-            var item = query
-            item[kSecValueData as String] = data
-            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            let addStatus = SecItemAdd(item as CFDictionary, nil)
-            guard addStatus == errSecSuccess else {
-                throw KeychainError.unexpectedStatus(addStatus)
+            try add(data, query: query)
+        default:
+            throw .unexpectedStatus(status)
+        }
+    }
+
+    func delete(service: String, account: String) throws(KeychainError) {
+        try delete(matching: itemQuery(service: service, account: account))
+    }
+
+    func deleteAll(service: String) throws(KeychainError) {
+        try delete(matching: baseQuery(service: service))
+    }
+
+    private func add(_ data: Data, query: [String: Any]) throws(KeychainError) {
+        var attributes = query
+        attributes[kSecValueData as String] = data
+        attributes[kSecAttrAccessible as String] = isSynchronizable
+            ? kSecAttrAccessibleAfterFirstUnlock
+            : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+
+        let status = services.add(attributes)
+        switch status {
+        case errSecSuccess:
+            return
+        case errSecDuplicateItem:
+            let retryStatus = services.update(query, with: [kSecValueData as String: data])
+            guard retryStatus == errSecSuccess else {
+                throw .unexpectedStatus(retryStatus)
             }
         default:
-            throw KeychainError.unexpectedStatus(updateStatus)
+            throw .unexpectedStatus(status)
         }
     }
 
-    func delete(service: String, account: String) throws {
-        let status = SecItemDelete(baseQuery(service: service, account: account) as CFDictionary)
+    private func delete(matching query: [String: Any]) throws(KeychainError) {
+        let status = services.delete(query)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw KeychainError.unexpectedStatus(status)
+            throw .unexpectedStatus(status)
         }
     }
 
-    private func baseQuery(service: String, account: String) -> [String: Any] {
-        [
+    private func baseQuery(service: String) -> [String: Any] {
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
+            kSecAttrSynchronizable as String: isSynchronizable,
+            kSecUseDataProtectionKeychain as String: true,
         ]
+        if let accessGroup {
+            query[kSecAttrAccessGroup as String] = accessGroup
+        }
+        return query
+    }
+
+    private func itemQuery(service: String, account: String) -> [String: Any] {
+        var query = baseQuery(service: service)
+        query[kSecAttrAccount as String] = account
+        return query
+    }
+
+    private static func datedItem(from attributes: [String: Any]) throws(KeychainError) -> (item: KeychainItem, creationDate: Date) {
+        guard
+            let account = attributes[kSecAttrAccount as String] as? String,
+            let data = attributes[kSecValueData as String] as? Data,
+            let creationDate = attributes[kSecAttrCreationDate as String] as? Date
+        else {
+            throw .unexpectedItemData
+        }
+        return (KeychainItem(account: account, data: data), creationDate)
     }
 }
