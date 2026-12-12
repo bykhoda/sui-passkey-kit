@@ -13,10 +13,18 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  LATEST_XCODE: "26.6"
-
 jobs:
+  toolchain:
+    name: Toolchain
+    runs-on: ubuntu-latest
+    outputs:
+      xcode: ${{ steps.xcode.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: xcode
+        name: Read the Xcode version
+        run: echo "version=$(cat .xcode-version)" >> "$GITHUB_OUTPUT"
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -52,6 +60,7 @@ jobs:
 
   test:
     name: Test (Xcode ${{ matrix.xcode }})
+    needs: toolchain
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -59,7 +68,7 @@ jobs:
         include:
           - xcode: "16.4"
             runner: macos-15
-          - xcode: "26.6"
+          - xcode: ${{ needs.toolchain.outputs.xcode }}
             runner: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,7 +78,8 @@ jobs:
       - name: Test
         run: swift test --parallel --enable-code-coverage
       - name: Coverage
-        if: matrix.xcode == env.LATEST_XCODE
+        if: matrix.xcode == needs.toolchain.outputs.xcode
+        shell: bash -eo pipefail {0}
         run: |
           {
             echo '### Coverage'
@@ -80,6 +90,7 @@ jobs:
 
   sanitizers:
     name: Sanitizer (${{ matrix.sanitizer }})
+    needs: toolchain
     runs-on: macos-26
     strategy:
       fail-fast: false
@@ -89,12 +100,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: ${{ env.LATEST_XCODE }}
+          xcode-version: ${{ needs.toolchain.outputs.xcode }}
       - name: Test
         run: swift test --sanitize=${{ matrix.sanitizer }}
 
   platforms:
     name: Build (${{ matrix.destination }})
+    needs: toolchain
     runs-on: macos-26
     strategy:
       fail-fast: false
@@ -109,17 +121,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: ${{ env.LATEST_XCODE }}
+          xcode-version: ${{ needs.toolchain.outputs.xcode }}
       - name: Build
         run: xcodebuild build -scheme SuiPasskeyKit -destination "${{ matrix.destination }}" -quiet
 
   documentation:
     name: Documentation
+    needs: toolchain
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: ${{ env.LATEST_XCODE }}
+          xcode-version: ${{ needs.toolchain.outputs.xcode }}
       - name: Build DocC archive
         run: make docs DOCC_FLAGS=--warnings-as-errors
