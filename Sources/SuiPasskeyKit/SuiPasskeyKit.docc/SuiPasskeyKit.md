@@ -4,7 +4,7 @@ Create seedless Sui accounts and sign transactions with passkeys.
 
 ## Overview
 
-SuiPasskeyKit implements the Sui passkey signature scheme defined in SIP-9. A ``PasskeyRegistrar`` creates a passkey with the platform authenticator and derives the Sui address from its public key. A ``PasskeySigner`` asks the passkey to sign the intent digest of a transaction or personal message and returns a `PasskeySignature` ready to submit to Sui.
+SuiPasskeyKit implements the Sui passkey signature scheme defined in SIP-9. A ``PasskeyRegistrar`` creates a passkey with the platform authenticator and derives the Sui address from its public key. A ``PasskeySigner`` asks the passkey to sign the intent digest of a transaction or personal message and returns a `PasskeySignature` ready to submit to Sui. A ``PasskeyTransactionSender`` goes one step further: it builds a SUI transfer, budgets its gas from a simulation, has the passkey sign it and executes it through the network's GraphQL endpoint with ``SuiGraphQLClient``, using URLSession only.
 
 Every ceremony is verified before its result is used: the relying party, user presence and verification, the challenge and the credential are checked, and the signature is validated against the account's public key. Accounts are stored one Keychain item per credential and sync through iCloud Keychain with the passkeys by default.
 
@@ -24,6 +24,16 @@ Every ceremony is verified before its result is used: the relying party, user pr
 ### Signing
 
 - ``PasskeySigner``
+
+### Transactions
+
+- ``PasskeyTransactionSender``
+- ``PasskeyTransactionError``
+- ``SuiGraphQLClient``
+- ``SuiNetwork``
+- ``SuiCoin``
+- ``SuiTransactionEffects``
+- ``SuiGraphQLError``
 
 ### Authenticators
 

@@ -14,6 +14,16 @@ package struct BCSEncoder: Sendable {
         data.append(contentsOf: bytes)
     }
 
+    /// Encodes `value` as a little-endian `u16`.
+    package mutating func encode(uint16 value: UInt16) {
+        withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
+    }
+
+    /// Encodes `value` as a little-endian `u64`.
+    package mutating func encode(uint64 value: UInt64) {
+        withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
+    }
+
     /// Encodes `value` as an unsigned LEB128 integer.
     package mutating func encode(uleb128 value: Int) {
         precondition(value >= 0, "ULEB128 cannot encode negative values")

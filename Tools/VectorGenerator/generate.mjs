@@ -1,8 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { bcs, toBase64 } from '@mysten/bcs';
+import { bcs, toBase58, toBase64 } from '@mysten/bcs';
 import { messageWithIntent } from '@mysten/sui/cryptography';
 import { PasskeyKeypair, PasskeyPublicKey, findCommonPublicKey } from '@mysten/sui/keypairs/passkey';
+import { Transaction } from '@mysten/sui/transactions';
 import { p256 } from '@noble/curves/nist.js';
 import { blake2b } from '@noble/hashes/blake2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -143,6 +144,45 @@ const candidateKeys = (vector) => vector.recoveryCandidates.map((candidate) => n
 const recoveredKey = findCommonPublicKey(candidateKeys(signing[0]), candidateKeys(signing[2]));
 if (hex(recoveredKey.toRawBytes()) !== hex(compressed)) throw new Error('TS SDK recovered a different key');
 
+const transferCase = async (name, { sender, recipient, amount, gasPrice, gasBudget, gasPayment }) => {
+  const transaction = new Transaction();
+  transaction.setSender(sender);
+  transaction.setGasPrice(gasPrice);
+  transaction.setGasBudget(gasBudget);
+  transaction.setExpiration({ None: true });
+  transaction.setGasPayment(gasPayment);
+  const [coin] = transaction.splitCoins(transaction.gas, [amount]);
+  transaction.transferObjects([coin], recipient);
+  const transactionData = await transaction.build();
+  const digest = await transaction.getDigest();
+  return { name, sender, recipient, amount: String(amount), gasPrice, gasBudget, gasPayment, transactionData: hex(transactionData), digest };
+};
+
+const objectReference = (fill, version) => ({
+  objectId: `0x${hex(new Uint8Array(32).fill(fill))}`,
+  version,
+  digest: toBase58(sha256(new Uint8Array([fill]))),
+});
+
+const transfers = [
+  await transferCase('singleCoin', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    recipient: `0x${'cd'.repeat(32)}`,
+    amount: 1_000_000_000n,
+    gasPrice: 1000,
+    gasBudget: 2_000_000,
+    gasPayment: [objectReference(0x11, '7')],
+  }),
+  await transferCase('manyCoinsLargeValues', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    recipient: `0x${'00'.repeat(31)}02`,
+    amount: 18_446_744_073_709_551_615n,
+    gasPrice: 750,
+    gasBudget: 50_000_000_000,
+    gasPayment: [objectReference(0x01, '1'), objectReference(0x02, '9007199254740991'), objectReference(0x03, '300')],
+  }),
+];
+
 const vectors = {
   generator: '@mysten/sui 3.1.2',
   relyingPartyID: RELYING_PARTY_ID,
@@ -161,6 +201,7 @@ const vectors = {
     clientDataJSON: registrationClientDataJSON,
   },
   signing,
+  transfers,
   blake2b: [
     ...blake2bInputs.map((input) => ({ input: hex(utf8ToBytes(input)), outputLength: 32, digest: hex(blake2b(utf8ToBytes(input), { dkLen: 32 })) })),
     { input: hex(longInput), outputLength: 32, digest: hex(blake2b(longInput, { dkLen: 32 })) },

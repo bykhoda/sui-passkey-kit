@@ -45,4 +45,28 @@ struct DataEncodingTests {
     func rejectsMalformedHex(input: String) {
         #expect(Data(hexString: input) == nil)
     }
+
+    @Test(
+        "Base58 matches the Bitcoin reference vectors",
+        arguments: [
+            ("", ""),
+            ("61", "2g"),
+            ("626262", "a3gV"),
+            ("516b6fcd0f", "ABnLTmg"),
+            ("00000000000000000000", "1111111111"),
+            ("00eb15231dfceb60925886b67d065299925915aeb172c06647", "1NS17iag9jJgTHD1VXjvLCEnZuQ3rJDE9L"),
+            ("73696d706c792061206c6f6e6720737472696e67", "2cFupjhnEsSn59qHXstmK2ffpLv2"),
+        ]
+    )
+    func base58MatchesReferenceVectors(hex: String, base58: String) throws {
+        let bytes = try #require(Data(hexString: hex))
+
+        #expect(bytes.base58EncodedString() == base58)
+        #expect(Data(base58Encoded: base58) == bytes)
+    }
+
+    @Test("Rejects characters outside the base58 alphabet", arguments: ["0", "O", "I", "l", "2g+", "2g "])
+    func rejectsMalformedBase58(input: String) {
+        #expect(Data(base58Encoded: input) == nil)
+    }
 }
