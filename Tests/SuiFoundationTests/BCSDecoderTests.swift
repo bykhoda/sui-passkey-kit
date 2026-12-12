@@ -49,6 +49,24 @@ struct BCSDecoderTests {
         }
     }
 
+    @Test("Rejects vectors longer than the BCS sequence limit")
+    func rejectsOverlongSequence() {
+        let lengthAboveLimit = Data([0x80, 0x80, 0x80, 0x80, 0x08])
+
+        #expect(throws: BCSError.sequenceTooLong) {
+            var decoder = BCSDecoder(data: lengthAboveLimit)
+            _ = try decoder.decodeByteVector()
+        }
+    }
+
+    @Test("Keeps a leading byte order mark")
+    func keepsByteOrderMark() throws {
+        let stringBytes = Data([0xEF, 0xBB, 0xBF, 0x7B, 0x7D])
+        var decoder = BCSDecoder(data: Data([UInt8(stringBytes.count)]) + stringBytes)
+
+        #expect(try Data(decoder.decodeString().utf8) == stringBytes)
+    }
+
     @Test("Rejects strings that are not UTF-8")
     func rejectsInvalidUTF8() {
         #expect(throws: BCSError.invalidUTF8) {

@@ -54,16 +54,33 @@ public struct BCSDecoder: Sendable {
         return Int(value)
     }
 
+    /// Decodes a length-prefixed `vector<u8>`.
     public mutating func decodeByteVector() throws(BCSError) -> Data {
         let count = try decodeULEB128()
+        guard count <= BCS.maximumSequenceLength else {
+            throw .sequenceTooLong
+        }
         return try decodeRawBytes(count: count)
     }
 
+    /// Decodes a length-prefixed UTF-8 string, keeping every byte, including a leading byte order mark.
     public mutating func decodeString() throws(BCSError) -> String {
-        let bytes = try decodeByteVector()
-        guard let string = String(data: bytes, encoding: .utf8) else {
-            throw .invalidUTF8
+        try Self.decodeUTF8(decodeByteVector())
+    }
+
+    private static func decodeUTF8(_ bytes: Data) throws(BCSError) -> String {
+        var scalars = String.UnicodeScalarView()
+        var codeUnits = bytes.makeIterator()
+        var codec = UTF8()
+        while true {
+            switch codec.decode(&codeUnits) {
+            case .scalarValue(let scalar):
+                scalars.append(scalar)
+            case .emptyInput:
+                return String(scalars)
+            case .error:
+                throw .invalidUTF8
+            }
         }
-        return string
     }
 }

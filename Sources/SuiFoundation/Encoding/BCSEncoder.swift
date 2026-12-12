@@ -30,6 +30,7 @@ public struct BCSEncoder: Sendable {
 
     /// Encodes a length-prefixed `vector<u8>`.
     public mutating func encode(byteVector bytes: some DataProtocol) {
+        precondition(bytes.count <= BCS.maximumSequenceLength, "BCS sequences are limited to 2^31 - 1 elements")
         encode(uleb128: bytes.count)
         encode(rawBytes: bytes)
     }
