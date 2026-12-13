@@ -23,11 +23,13 @@ Seedless Sui accounts on Apple platforms. SuiPasskeyKit implements the Sui passk
 
 ## Installation
 
+<!-- x-release-please-start-version -->
 ```swift
 dependencies: [
-    .package(url: "https://github.com/bykhoda/sui-passkey-kit.git", from: "0.1.0")
+    .package(url: "https://github.com/bykhoda/sui-passkey-kit.git", from: "0.2.0")
 ]
 ```
+<!-- x-release-please-end -->
 
 Then add `SuiPasskeyKit` to your target.
 
@@ -117,6 +119,10 @@ try signature.verify(.personalMessage(message), signer: expectedAddress)
 
 `verify(_:signer:)` applies the same checks as a Sui validator and throws a `PasskeyError` that explains a rejection; `isValid(for:signer:)` returns a `Bool`.
 
+## Example app
+
+[`Examples/SuiPasskeyWallet`](Examples/SuiPasskeyWallet) is a devnet wallet for iOS that creates, recovers and funds an account and sends SUI. It runs on the simulator without a signing team, with a software authenticator in place of the passkey, and switches to real passkeys once you add your team and domain.
+
 ## Architecture
 
 ```mermaid
@@ -187,7 +193,7 @@ make coverage    # tests with a line coverage report
 make vectors     # regenerate conformance vectors with @mysten/sui
 ```
 
-The hooks lint staged Swift files and enforce [Conventional Commits](https://www.conventionalcommits.org). CI runs the same checks on every pull request, together with tests on the oldest and newest supported Xcode with a coverage report, tests under the thread and address sanitizers, builds for iOS, macOS and visionOS, and a DocC build with warnings treated as errors. Actions are pinned to commit SHAs.
+The hooks lint staged Swift files and enforce [Conventional Commits](https://www.conventionalcommits.org). CI runs the same checks on every pull request, together with tests on the oldest and newest supported Xcode with a coverage report, tests under the thread and address sanitizers, builds for iOS, macOS and visionOS, the example app's tests on an iOS simulator, and a DocC build with warnings treated as errors. Actions are pinned to commit SHAs.
 
 Releases are automated with release-please once CI passes on `main`: merging its release pull request tags a semantic version, publishes a GitHub release with notes generated from the commit history and deploys the documentation to GitHub Pages.
 

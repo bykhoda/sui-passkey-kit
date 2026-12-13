@@ -5,5 +5,7 @@
 xcuserdata/
 DerivedData/
 *.xcodeproj
+!Examples/*/*.xcodeproj
+Examples/*/Configuration/Local.xcconfig
 Package.resolved
 node_modules/

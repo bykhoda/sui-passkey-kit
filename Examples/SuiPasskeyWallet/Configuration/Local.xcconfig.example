@@ -1,0 +1,8 @@
+// Copy to Local.xcconfig, which git ignores, to create real passkeys.
+// https://example.com/.well-known/apple-app-site-association must list TEAMID.com.example.SuiPasskeyWallet
+// under webcredentials.
+
+DEVELOPMENT_TEAM = TEAMID
+PRODUCT_BUNDLE_IDENTIFIER = com.example.SuiPasskeyWallet
+SUI_RELYING_PARTY_ID = example.com
+CODE_SIGN_ENTITLEMENTS = Configuration/SuiPasskeyWallet.entitlements
