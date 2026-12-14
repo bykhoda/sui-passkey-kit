@@ -125,6 +125,28 @@ jobs:
       - name: Build
         run: xcodebuild build -scheme SuiPasskeyKit -destination "${{ matrix.destination }}" -quiet
 
+  example:
+    name: Example app
+    needs: toolchain
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: ${{ needs.toolchain.outputs.xcode }}
+      - name: Test
+        shell: bash -eo pipefail {0}
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -er '
+            [.devices | to_entries | sort_by(.key) | reverse | .[]
+              | select(.key | contains("SimRuntime.iOS")) | .value[]
+              | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild test \
+            -project Examples/SuiPasskeyWallet/SuiPasskeyWallet.xcodeproj \
+            -scheme SuiPasskeyWallet \
+            -destination "id=$udid" \
+            -quiet
+
   documentation:
     name: Documentation
     needs: toolchain
