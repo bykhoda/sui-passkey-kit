@@ -65,22 +65,9 @@ public struct SuiMultiSigSignature: Equatable, Sendable {
     ///   ``PasskeyError/malformedMultiSigSignature`` for two signatures from one member,
     ///   or ``PasskeyError/insufficientSignatureWeight`` when the weights fall short of the threshold.
     public init(combining signatures: [Signature], publicKey: SuiMultiSigPublicKey) throws(PasskeyError) {
-        var indexedSignatures: [(index: Int, signature: Signature)] = []
-        for signature in signatures {
-            guard let index = publicKey.index(of: signature.publicKey) else {
-                throw .signerMismatch
-            }
-            guard !indexedSignatures.contains(where: { $0.index == index }) else {
-                throw .malformedMultiSigSignature
-            }
-            indexedSignatures.append((index, signature))
-        }
-        indexedSignatures.sort { $0.index < $1.index }
-        self.init(
-            publicKey: publicKey,
-            signatures: indexedSignatures.map(\.signature),
-            memberIndices: indexedSignatures.map(\.index)
-        )
+        let indices = try publicKey.memberIndices(of: signatures.map(\.publicKey))
+        let ordered = zip(indices, signatures).sorted { $0.0 < $1.0 }
+        self.init(publicKey: publicKey, signatures: ordered.map(\.1), memberIndices: ordered.map(\.0))
         guard signedWeight >= Int(publicKey.threshold) else {
             throw .insufficientSignatureWeight
         }
@@ -155,9 +142,7 @@ public struct SuiMultiSigSignature: Equatable, Sendable {
     }
 
     private var signedWeight: Int {
-        memberIndices.reduce(0) { total, index in
-            total + Int(publicKey.members[index].weight)
-        }
+        publicKey.weight(of: memberIndices)
     }
 
     private static func memberIndices(in bitmap: UInt16) -> [Int] {

@@ -24,9 +24,7 @@ public struct PasskeySigner: Sendable {
 
     /// Asks the passkey to sign the intent digest and verifies the result before returning it.
     public func sign(_ message: IntentMessage) async throws -> PasskeySignature {
-        guard authenticator.relyingPartyID == account.relyingPartyID else {
-            throw PasskeyError.relyingPartyMismatch
-        }
+        try validateRelyingParty()
         let challenge = message.digest
         let assertion = try await authenticator.authenticate(
             challenge: challenge,
@@ -37,5 +35,23 @@ public struct PasskeySigner: Sendable {
         }
         return try PasskeyAssertionVerifier(relyingPartyID: account.relyingPartyID)
             .verify(assertion, challenge: challenge, publicKey: account.publicKey)
+    }
+
+    func validateRelyingParty() throws(PasskeyError) {
+        guard authenticator.relyingPartyID == account.relyingPartyID else {
+            throw .relyingPartyMismatch
+        }
+    }
+}
+
+// MARK: - SuiTransactionSigning
+
+extension PasskeySigner: SuiTransactionSigning {
+    var sender: SuiAddress {
+        account.address
+    }
+
+    func serializedSignature(forTransaction transactionData: Data) async throws -> Data {
+        try await signTransaction(transactionData).serializedRepresentation
     }
 }
