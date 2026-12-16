@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   transfer:
-    name: Passkey transfer on devnet
+    name: Passkey and hybrid transfers on devnet
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -26,6 +26,4 @@ jobs:
         with:
           xcode-version: ${{ steps.xcode.outputs.version }}
       - name: Test
-        env:
-          SUI_DEVNET_TESTS: "1"
-        run: swift test --filter SuiPasskeyIntegrationTests
+        run: make devnet
