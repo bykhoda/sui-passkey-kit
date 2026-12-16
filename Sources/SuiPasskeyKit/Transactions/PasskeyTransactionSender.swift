@@ -1,26 +1,27 @@
 import Foundation
 
-/// Builds, signs with a passkey and executes Sui transactions.
+/// Builds, signs and executes Sui transactions for a passkey account or a ``HybridAccount``.
 public struct PasskeyTransactionSender: Sendable {
-    private let signer: PasskeySigner
+    private let signer: any SuiTransactionSigning
     private let client: any SuiTransactionClient
 
+    /// Creates a sender for the account of a passkey.
     public init(signer: PasskeySigner, client: SuiGraphQLClient) {
         self.init(signer: signer, client: client as any SuiTransactionClient)
     }
 
-    init(signer: PasskeySigner, client: any SuiTransactionClient) {
+    init(signer: any SuiTransactionSigning, client: any SuiTransactionClient) {
         self.signer = signer
         self.client = client
     }
 
     /// Sends `amount` MIST to `recipient`, paying gas from the account's SUI coins.
     ///
-    /// The gas budget comes from a simulation, as in the TypeScript SDK, so the passkey signs only a transaction
+    /// The gas budget comes from a simulation, as in the TypeScript SDK, so the account signs only a transaction
     /// that the node expects to succeed. Gas is paid with up to `SuiGasData.maximumPaymentCount` coins,
     /// so an account that holds more may need to merge them first.
     public func transferSUI(amount: UInt64, to recipient: SuiAddress) async throws -> SuiTransactionEffects {
-        let sender = signer.account.address
+        let sender = signer.sender
         async let gasPrice = client.referenceGasPrice()
         async let coins = client.suiCoins(owner: sender)
         let price = try await gasPrice
@@ -42,7 +43,7 @@ public struct PasskeyTransactionSender: Sendable {
 
     /// Simulates a transaction built elsewhere, then signs and executes it if the simulation succeeds.
     ///
-    /// The passkey signs these bytes as they are and the authenticator does not show what they do,
+    /// The account signs these bytes as they are and neither the passkey nor the Secure Enclave shows what they do,
     /// so pass only transactions your app built or checked.
     public func execute(_ transaction: SuiTransactionData) async throws -> SuiTransactionEffects {
         _ = try await simulate(transaction)
@@ -57,7 +58,7 @@ public struct PasskeyTransactionSender: Sendable {
         to recipient: SuiAddress,
         sponsor: any SuiTransactionSponsor
     ) async throws -> SuiTransactionEffects {
-        let coins = try await client.suiCoins(owner: signer.account.address)
+        let coins = try await client.suiCoins(owner: signer.sender)
         let selected = Self.fewestCoins(covering: amount, from: coins)
         guard let primary = selected.first, Self.balance(of: selected) >= amount else {
             throw PasskeyTransactionError.insufficientBalance(required: amount, available: Self.balance(of: coins))
@@ -74,19 +75,19 @@ public struct PasskeyTransactionSender: Sendable {
     /// Asks `sponsor` to pay gas for `kind`, then signs and executes the result if it runs exactly `kind` for this account
     /// at the sponsor's expense and succeeds in simulation.
     ///
-    /// The passkey signs these commands as they are and the authenticator does not show what they do,
+    /// The account signs these commands as they are and neither the passkey nor the Secure Enclave shows what they do,
     /// so pass only transaction kinds your app built or checked. The sponsor keeps the signed transaction and can execute it
     /// later, even after this call throws, until an object it uses changes.
     public func execute(_ kind: SuiTransactionKind, sponsor: any SuiTransactionSponsor) async throws -> SuiTransactionEffects {
-        let sender = signer.account.address
+        let sender = signer.sender
         let transaction = try await sponsor.sponsor(kind, sender: sender)
         guard let gasData = transaction.gasData(ifRunning: kind, for: sender), gasData.owner != sender else {
             throw PasskeyTransactionError.sponsorshipMismatch
         }
         _ = try await simulate(transaction)
         try Task.checkCancellation()
-        let signature = try await signer.signTransaction(transaction.bcsRepresentation)
-        let effects = try await sponsor.execute(transaction, senderSignature: signature.serializedRepresentation)
+        let signature = try await signer.serializedSignature(forTransaction: transaction.bcsRepresentation)
+        let effects = try await sponsor.execute(transaction, senderSignature: signature)
         return try checked(effects, of: transaction)
     }
 
@@ -125,8 +126,8 @@ public struct PasskeyTransactionSender: Sendable {
 
     private func signAndExecute(_ transaction: SuiTransactionData) async throws -> SuiTransactionEffects {
         try Task.checkCancellation()
-        let signature = try await signer.signTransaction(transaction.bcsRepresentation)
-        let effects = try await client.execute(transaction, signatures: [signature.serializedRepresentation])
+        let signature = try await signer.serializedSignature(forTransaction: transaction.bcsRepresentation)
+        let effects = try await client.execute(transaction, signatures: [signature])
         return try checked(effects, of: transaction)
     }
 
@@ -140,3 +141,13 @@ public struct PasskeyTransactionSender: Sendable {
         return effects
     }
 }
+
+#if compiler(>=6.2)
+@available(iOS 26, macOS 26, visionOS 26, *)
+extension PasskeyTransactionSender {
+    /// Creates a sender for a ``HybridAccount``, whose members sign every transaction.
+    public init(signer: HybridSigner, client: SuiGraphQLClient) {
+        self.init(signer: signer, client: client as any SuiTransactionClient)
+    }
+}
+#endif

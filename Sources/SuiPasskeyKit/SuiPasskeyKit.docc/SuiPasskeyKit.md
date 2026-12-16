@@ -27,6 +27,8 @@ Every ceremony is verified before its result is used: the relying party, user pr
 
 ### Quantum-Safe Signing
 
+- ``HybridAccount``
+- ``HybridSigner``
 - ``MLDSA65Signing``
 - ``SecureEnclaveMLDSA65Signer``
 - ``SoftwareMLDSA65Signer``

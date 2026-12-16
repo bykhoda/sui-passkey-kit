@@ -51,6 +51,35 @@ struct SuiMultiSigPublicKeyTests {
             try SuiMultiSigPublicKey(members: committee.members, threshold: committee.threshold)
         }
     }
+
+    @Test("Accepts signers whose weights reach the threshold, in any order")
+    func acceptsAuthorizingSigners() throws {
+        let members = try Self.members(weights: [2, 1])
+        let publicKey = try SuiMultiSigPublicKey(members: members, threshold: 2)
+
+        try publicKey.validate(signers: [members[0].publicKey])
+        try publicKey.validate(signers: [members[1].publicKey, members[0].publicKey])
+    }
+
+    @Test("Refuses signers that cannot authorize a transaction")
+    func refusesUnauthorizedSigners() throws {
+        let members = try Self.members(weights: [1, 1])
+        let publicKey = try SuiMultiSigPublicKey(members: members, threshold: 2)
+        let outsider = try Self.distinctMLDSA65Members(count: 1)[0].publicKey
+
+        #expect(throws: PasskeyError.signerMismatch) {
+            try publicKey.validate(signers: [members[0].publicKey, outsider])
+        }
+        #expect(throws: PasskeyError.malformedMultiSigSignature) {
+            try publicKey.validate(signers: [members[0].publicKey, members[0].publicKey])
+        }
+        #expect(throws: PasskeyError.insufficientSignatureWeight) {
+            try publicKey.validate(signers: [members[1].publicKey])
+        }
+        #expect(throws: PasskeyError.insufficientSignatureWeight) {
+            try publicKey.validate(signers: [])
+        }
+    }
 }
 
 extension SuiMultiSigPublicKeyTests {

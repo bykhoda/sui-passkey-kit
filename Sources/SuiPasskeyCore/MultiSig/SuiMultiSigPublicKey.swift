@@ -119,8 +119,36 @@ public struct SuiMultiSigPublicKey: Hashable, Sendable {
         return SuiAddress(scheme: .multiSig, publicKey: encoder.data)
     }
 
-    func index(of publicKey: PublicKey) -> Int? {
-        members.firstIndex { $0.publicKey == publicKey }
+    /// Checks that signatures from `signers` would authorize a transaction: each key is a different member,
+    /// and their weights reach the threshold.
+    ///
+    /// - Throws: ``PasskeyError/signerMismatch`` for a key outside the committee,
+    ///   ``PasskeyError/malformedMultiSigSignature`` for a key given twice,
+    ///   or ``PasskeyError/insufficientSignatureWeight`` when the weights fall short of the threshold.
+    public func validate(signers: [PublicKey]) throws(PasskeyError) {
+        guard try weight(of: memberIndices(of: signers)) >= Int(threshold) else {
+            throw .insufficientSignatureWeight
+        }
+    }
+
+    func memberIndices(of keys: [PublicKey]) throws(PasskeyError) -> [Int] {
+        var indices: [Int] = []
+        for key in keys {
+            guard let index = members.firstIndex(where: { $0.publicKey == key }) else {
+                throw .signerMismatch
+            }
+            guard !indices.contains(index) else {
+                throw .malformedMultiSigSignature
+            }
+            indices.append(index)
+        }
+        return indices
+    }
+
+    func weight(of memberIndices: [Int]) -> Int {
+        memberIndices.reduce(0) { total, index in
+            total + Int(members[index].weight)
+        }
     }
 
     func encode(into encoder: inout BCSEncoder) {
