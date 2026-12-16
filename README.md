@@ -158,6 +158,12 @@ The GraphQL node is not trusted with what the passkey signs. The recipient and t
 
 Attestation statements are not verified: registration requests no attestation, platform passkeys use the `none` format, and a self-custodial wallet trusts the device that created the key.
 
+### Quantum computers
+
+Sui passkey signatures are ECDSA over P-256, and ES256 is the only algorithm AuthenticationServices names for passkeys, so neither this package nor an app can choose another one. A large enough quantum computer could derive the private key from the public key. Every passkey signature carries that key, so it is public once an account has sent a transaction, and whoever derives the private key can move the account's funds. A Sui address is derived from its key, which therefore cannot be replaced in place: protecting funds means moving them to a quantum-safe scheme once Sui supports one. A multisig of a passkey and a Secure Enclave key is not such a scheme, since both keys are P-256.
+
+Recorded traffic is a smaller risk. The client sends signed transactions and reads public chain state, so a recording reveals little beyond which addresses a client looked up. URLSession offers the hybrid `X25519MLKEM768` key exchange from iOS 26 and macOS 26, and in December 2026 the public Sui GraphQL endpoints negotiated it. Older systems and endpoints you configure yourself may fall back to a classical key exchange.
+
 ### Limitations
 
 - The client data origin is not compared. AuthenticationServices builds the client data itself and the relying party ID hash already binds the ceremony to your domain; a server that verifies assertions from browsers must check the origin on its own.
