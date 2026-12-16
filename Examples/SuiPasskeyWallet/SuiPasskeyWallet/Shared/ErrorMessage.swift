@@ -32,6 +32,8 @@ enum ErrorMessage {
             "The network rejected the transfer in simulation, so nothing was signed. \(message ?? "")"
         case let .executionFailed(digest, message):
             "Transaction \(digest) failed and was charged gas. \(message ?? "")"
+        case .sponsorshipMismatch:
+            "The sponsor returned a different transaction or left the gas to this account, so nothing was signed."
         case let .gasPriceTooHigh(price):
             "The node reported a gas price of \(price) MIST, above the protocol maximum, so nothing was signed."
         case let .unexpectedEffects(digest):

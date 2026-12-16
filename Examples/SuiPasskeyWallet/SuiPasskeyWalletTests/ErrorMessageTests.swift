@@ -29,6 +29,11 @@ struct ErrorMessageTests {
         #expect(failed?.contains("MoveAbort") == true)
     }
 
+    @Test("A sponsor mismatch says that nothing was signed")
+    func sponsorshipMismatch() {
+        #expect(ErrorMessage.text(for: PasskeyTransactionError.sponsorshipMismatch)?.contains("nothing was signed") == true)
+    }
+
     @Test("A faucet refusal carries the status and the faucet's explanation")
     func faucetFailure() {
         let limited = ErrorMessage.text(for: DevnetFaucet.Failure(statusCode: 429, body: "Too many requests"))
