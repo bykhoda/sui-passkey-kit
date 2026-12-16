@@ -115,6 +115,58 @@ struct SystemKeychainClientTests {
         #expect(attributes[kSecValueData as String] as? Data == Self.data)
     }
 
+    @Test("Adds an item that requires an unlocked device when asked to", arguments: [true, false])
+    func addsItemRequiringUnlockedDevice(isSynchronizable: Bool) throws {
+        services.answerUpdate(errSecItemNotFound)
+        let client = SystemKeychainClient(
+            accessGroup: nil,
+            isSynchronizable: isSynchronizable,
+            requiresUnlockedDevice: true,
+            services: services
+        )
+
+        try client.write(Self.data, service: Self.service, account: "alice")
+
+        let attributes = try #require(services.additions.first)
+        let expectedAccessibility = isSynchronizable ? kSecAttrAccessibleWhenUnlocked : kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        #expect(attributes[kSecAttrAccessible as String] as? String == expectedAccessibility as String)
+    }
+
+    @Test("Reads one item by its account")
+    func readsOneItem() throws {
+        services.answerCopyMatching(status: errSecSuccess, result: Self.data as NSData)
+
+        let data = try makeClient(accessGroup: "TEAMID.group.wallet").item(service: Self.service, account: "alice")
+
+        let query = try #require(services.copyMatchingQueries.first)
+        #expect(data == Self.data)
+        #expect(query[kSecAttrAccount as String] as? String == "alice")
+        #expect(query[kSecAttrService as String] as? String == Self.service)
+        #expect(query[kSecAttrAccessGroup as String] as? String == "TEAMID.group.wallet")
+        #expect(query[kSecMatchLimit as String] as? String == kSecMatchLimitOne as String)
+        #expect(query[kSecReturnData as String] as? Bool == true)
+    }
+
+    @Test("Reads no item when the account has none")
+    func readsNoItem() throws {
+        services.answerCopyMatching(status: errSecItemNotFound)
+
+        #expect(try makeClient().item(service: Self.service, account: "alice") == nil)
+    }
+
+    @Test("Surfaces an unreadable item or an unexpected status when reading one item")
+    func surfacesSingleItemFailures() {
+        services.answerCopyMatching(status: errSecSuccess, result: "not data" as NSString)
+        #expect(throws: KeychainError.unexpectedItemData) {
+            try makeClient().item(service: Self.service, account: "alice")
+        }
+
+        services.answerCopyMatching(status: errSecInteractionNotAllowed)
+        #expect(throws: KeychainError.unexpectedStatus(errSecInteractionNotAllowed)) {
+            try makeClient().item(service: Self.service, account: "alice")
+        }
+    }
+
     @Test("Updates the item when a concurrent writer added it first")
     func retriesUpdateAfterDuplicate() throws {
         services.answerUpdate(errSecItemNotFound, errSecSuccess)

@@ -35,6 +35,13 @@ final class KeychainClientFake: KeychainClient {
         }
     }
 
+    func item(service: String, account: String) throws(KeychainError) -> Data? {
+        try perform { state in
+            state.readCount += 1
+            return state.items[service]?.first { $0.account == account }?.data
+        }
+    }
+
     func write(_ data: Data, service: String, account: String) throws(KeychainError) {
         try perform { state in
             let item = KeychainItem(account: account, data: data)
