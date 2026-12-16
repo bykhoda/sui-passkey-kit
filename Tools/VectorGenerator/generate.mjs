@@ -196,8 +196,12 @@ const sponsoredTransferCase = async (name, { sender, sponsor, recipient, amount,
   transaction.setGasPayment(gasPayment);
   const [primary, ...merged] = coins.map((reference) => transaction.objectRef(reference));
   if (merged.length > 0) transaction.mergeCoins(primary, merged);
-  const [coin] = transaction.splitCoins(primary, [amount]);
-  transaction.transferObjects([coin], recipient);
+  if (amount === undefined) {
+    transaction.transferObjects([primary], recipient);
+  } else {
+    const [coin] = transaction.splitCoins(primary, [amount]);
+    transaction.transferObjects([coin], recipient);
+  }
   const transactionKind = await transaction.build({ onlyTransactionKind: true });
   const transactionData = await transaction.build();
   const digest = await transaction.getDigest();
@@ -206,7 +210,7 @@ const sponsoredTransferCase = async (name, { sender, sponsor, recipient, amount,
     sender,
     sponsor,
     recipient,
-    amount: String(amount),
+    amount: amount === undefined ? undefined : String(amount),
     coins,
     gasPrice,
     gasBudget,
@@ -320,6 +324,27 @@ const transferAllCase = async (name, { sender, recipient, gasPrice, gasBudget, g
   return { name, sender, recipient, gasPrice, gasBudget, gasPayment, transactionData: hex(transactionData), digest };
 };
 
+const sponsoredTransfersAll = [
+  await sponsoredTransferCase('singleCoinToHybrid', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    sponsor: `0x${'5a'.repeat(32)}`,
+    recipient: multiSigs[0].suiAddress,
+    coins: [objectReference(0x51, '7')],
+    gasPrice: 1000,
+    gasBudget: 2_000_000,
+    gasPayment: [objectReference(0x31, '12')],
+  }),
+  await sponsoredTransferCase('mergedCoinsToBackedUpHybrid', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    sponsor: `0x${'5b'.repeat(32)}`,
+    recipient: multiSigs[1].suiAddress,
+    coins: [objectReference(0x52, '1'), objectReference(0x53, '9007199254740991'), objectReference(0x54, '300')],
+    gasPrice: 750,
+    gasBudget: 50_000_000_000,
+    gasPayment: [objectReference(0x32, '5'), objectReference(0x33, '6')],
+  }),
+];
+
 const transferAll = [
   await transferAllCase('singleCoinToHybrid', {
     sender: new PasskeyPublicKey(compressed).toSuiAddress(),
@@ -363,6 +388,7 @@ const vectors = {
   },
   multiSigs,
   transferAll,
+  sponsoredTransfersAll,
   blake2b: [
     ...blake2bInputs.map((input) => ({ input: hex(utf8ToBytes(input)), outputLength: 32, digest: hex(blake2b(utf8ToBytes(input), { dkLen: 32 })) })),
     { input: hex(longInput), outputLength: 32, digest: hex(blake2b(longInput, { dkLen: 32 })) },

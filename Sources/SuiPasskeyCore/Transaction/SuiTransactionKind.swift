@@ -52,19 +52,34 @@ public struct SuiTransactionKind: Hashable, Sendable {
         from coin: SuiObjectReference,
         merging mergedCoins: [SuiObjectReference] = []
     ) -> SuiTransactionKind {
-        precondition(mergedCoins.count < Int(UInt16.max) - 2, "A programmable transaction indexes its inputs with u16")
-        let coinInputs = ([coin] + mergedCoins).map(ProgrammableTransaction.Input.ownedObject)
-        let amountIndex = UInt16(coinInputs.count)
-        let merge = mergedCoins.indices.map { ProgrammableTransaction.Argument.input(UInt16($0 + 1)) }
-        let mergeCommands = merge.isEmpty ? [] : [ProgrammableTransaction.Command.mergeCoins(.input(0), sources: merge)]
-        let splitIndex = UInt16(mergeCommands.count)
+        let merge = MergedCoins(coin: coin, merging: mergedCoins)
+        let amountIndex = UInt16(merge.inputs.count)
+        let splitIndex = UInt16(merge.commands.count)
         return SuiTransactionKind(
             ProgrammableTransaction(
-                inputs: coinInputs + [.pure(Self.encoded(amount)), .pure(recipient.rawValue)],
-                commands: mergeCommands + [
+                inputs: merge.inputs + [.pure(Self.encoded(amount)), .pure(recipient.rawValue)],
+                commands: merge.commands + [
                     .splitCoins(.input(0), amounts: [.input(amountIndex)]),
                     .transferObjects([.nestedResult(command: splitIndex, result: 0)], recipient: .input(amountIndex + 1)),
                 ]
+            )
+        )
+    }
+
+    /// Builds a transfer that merges `mergedCoins` into `coin` and sends `coin` to `recipient`.
+    ///
+    /// The coins are the sender's own, so the transfer leaves the gas coin alone and someone else can pay for gas.
+    public static func transferAllSUI(
+        to recipient: SuiAddress,
+        from coin: SuiObjectReference,
+        merging mergedCoins: [SuiObjectReference] = []
+    ) -> SuiTransactionKind {
+        let merge = MergedCoins(coin: coin, merging: mergedCoins)
+        let recipientIndex = UInt16(merge.inputs.count)
+        return SuiTransactionKind(
+            ProgrammableTransaction(
+                inputs: merge.inputs + [.pure(recipient.rawValue)],
+                commands: merge.commands + [.transferObjects([.input(0)], recipient: .input(recipientIndex))]
             )
         )
     }
@@ -73,5 +88,17 @@ public struct SuiTransactionKind: Hashable, Sendable {
         var encoder = BCSEncoder()
         encoder.encode(uint64: amount)
         return encoder.data
+    }
+}
+
+private struct MergedCoins {
+    let inputs: [ProgrammableTransaction.Input]
+    let commands: [ProgrammableTransaction.Command]
+
+    init(coin: SuiObjectReference, merging mergedCoins: [SuiObjectReference]) {
+        precondition(mergedCoins.count < Int(UInt16.max) - 2, "A programmable transaction indexes its inputs with u16")
+        inputs = ([coin] + mergedCoins).map(ProgrammableTransaction.Input.ownedObject)
+        let sources = mergedCoins.indices.map { ProgrammableTransaction.Argument.input(UInt16($0 + 1)) }
+        commands = sources.isEmpty ? [] : [.mergeCoins(.input(0), sources: sources)]
     }
 }

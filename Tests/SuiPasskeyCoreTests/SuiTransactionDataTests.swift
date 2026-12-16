@@ -44,7 +44,7 @@ struct SuiTransactionDataTests {
     @Test(
         "Serializes a sponsored transaction like the TS SDK",
         .tags(.conformance),
-        arguments: ConformanceVectors.shared.sponsoredTransfers
+        arguments: ConformanceVectors.shared.sponsoredTransfers + ConformanceVectors.shared.sponsoredTransfersAll
     )
     func serializesSponsoredTransactionLikeTypeScript(vector: SponsoredTransferVector) throws {
         let gasData = try Self.gasData(of: vector)
@@ -93,7 +93,7 @@ struct SuiTransactionDataTests {
         let kind = SuiTransactionKind(bcsRepresentation: vector.transactionKind)
         let sender = try #require(SuiAddress(vector.sender))
         let otherRecipient = SuiTransactionKind.transferSUI(
-            amount: try #require(UInt64(vector.amount)),
+            amount: try #require(vector.amount.flatMap(UInt64.init)),
             to: .filled(with: 0xEE),
             from: try #require(vector.coins.first?.reference)
         )

@@ -5,7 +5,7 @@ public struct SponsoredTransferVector: Decodable, Sendable, CustomStringConverti
     public let sender: String
     public let sponsor: String
     public let recipient: String
-    public let amount: String
+    public let amount: String?
     public let coins: [TransferVector.GasPayment]
     public let gasPrice: UInt64
     public let gasBudget: UInt64
