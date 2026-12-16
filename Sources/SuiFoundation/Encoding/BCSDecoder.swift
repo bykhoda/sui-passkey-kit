@@ -30,6 +30,11 @@ package struct BCSDecoder: Sendable {
         return Data(data[offset..<offset + count])
     }
 
+    /// Decodes a little-endian `u64`.
+    package mutating func decodeUInt64() throws(BCSError) -> UInt64 {
+        try decodeRawBytes(count: MemoryLayout<UInt64>.size).reversed().reduce(0) { $0 << 8 | UInt64($1) }
+    }
+
     /// Decodes a canonical unsigned LEB128 integer that fits into `UInt32`.
     package mutating func decodeULEB128() throws(BCSError) -> Int {
         var value: UInt64 = 0
