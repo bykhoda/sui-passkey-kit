@@ -41,6 +41,13 @@ public struct SuiTransactionData: Hashable, Sendable {
         SuiTransactionData(kind: .transferSUI(amount: amount, to: recipient), sender: sender, gasData: gasData)
     }
 
+    /// Builds a transaction that sends every coin in `gasData` to `recipient`, less the gas it uses.
+    ///
+    /// The coins themselves are sent, so `gasData` must name coins that `sender` owns and `sender` as their owner.
+    public static func transferAllSUI(to recipient: SuiAddress, sender: SuiAddress, gasData: SuiGasData) -> SuiTransactionData {
+        SuiTransactionData(kind: .transferAllSUI(to: recipient), sender: sender, gasData: gasData)
+    }
+
     /// Returns the gas data when these bytes run exactly `kind` for `sender`, and `nil` otherwise.
     ///
     /// The expiration that follows the gas data is not inspected.

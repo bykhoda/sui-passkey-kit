@@ -25,6 +25,22 @@ struct SuiTransactionDataTests {
         #expect(transaction.digest == vector.digest)
     }
 
+    @Test("Serializes a transfer of every coin like the TS SDK", .tags(.conformance), arguments: ConformanceVectors.shared.transferAll)
+    func serializesTransferAllLikeTypeScript(vector: TransferAllVector) throws {
+        let sender = try #require(SuiAddress(vector.sender))
+        let payment = try vector.gasPayment.map { try #require($0.reference) }
+        let gasData = SuiGasData(payment: payment, owner: sender, price: vector.gasPrice, budget: vector.gasBudget)
+
+        let transaction = SuiTransactionData.transferAllSUI(
+            to: try #require(SuiAddress(vector.recipient)),
+            sender: sender,
+            gasData: gasData
+        )
+
+        #expect(transaction.bcsRepresentation == vector.transactionData)
+        #expect(transaction.digest == vector.digest)
+    }
+
     @Test(
         "Serializes a sponsored transaction like the TS SDK",
         .tags(.conformance),

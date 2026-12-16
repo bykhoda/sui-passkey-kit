@@ -29,9 +29,8 @@ public struct SuiAddress: Hashable, Sendable, CustomStringConvertible {
         self.init(rawValue: rawValue)
     }
 
-    init(publicKey: PasskeyPublicKey) {
-        let flaggedKey = Data([SignatureScheme.passkey.rawValue]) + publicKey.compressedRepresentation
-        rawValue = Blake2b.hash(flaggedKey, outputLength: Self.length)
+    init(scheme: SignatureScheme, publicKey: Data) {
+        rawValue = Blake2b.hash(Data([scheme.rawValue]) + publicKey, outputLength: Self.length)
     }
 
     /// The canonical `0x`-prefixed hexadecimal form.

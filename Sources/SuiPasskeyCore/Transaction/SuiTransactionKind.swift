@@ -32,6 +32,17 @@ public struct SuiTransactionKind: Hashable, Sendable {
         )
     }
 
+    /// Builds a transfer that sends the gas coin itself to `recipient`, after the gas payment coins are merged into it
+    /// and gas is charged from it.
+    public static func transferAllSUI(to recipient: SuiAddress) -> SuiTransactionKind {
+        SuiTransactionKind(
+            ProgrammableTransaction(
+                inputs: [.pure(recipient.rawValue)],
+                commands: [.transferObjects([.gasCoin], recipient: .input(0))]
+            )
+        )
+    }
+
     /// Builds a transfer that merges `mergedCoins` into `coin`, splits `amount` MIST off it and sends it to `recipient`.
     ///
     /// The coins are the sender's own, so the transfer leaves the gas coin alone and someone else can pay for gas.
