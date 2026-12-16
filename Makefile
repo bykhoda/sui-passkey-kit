@@ -1,6 +1,8 @@
-.PHONY: bootstrap lint lint-fix test test-thread-sanitizer coverage coverage-report docs vectors
+.PHONY: bootstrap lint lint-fix test test-thread-sanitizer coverage coverage-report devnet docs vectors
 
 DOCC_FLAGS ?=
+DEVNET_REPORT := .build/devnet-tests.xml
+DEVNET_TESTING_REPORT := .build/devnet-tests-swift-testing.xml
 
 bootstrap:
 	git config core.hooksPath .githooks
@@ -30,6 +32,13 @@ coverage-report:
 	xcrun llvm-cov report "$$@" \
 		-instr-profile "$$(dirname "$$(swift test --show-codecov-path)")/default.profdata" \
 		-ignore-filename-regex "Tests/|\.build/"
+
+devnet:
+	SUI_DEVNET_TESTS=1 swift test --filter SuiPasskeyIntegrationTests --xunit-output $(DEVNET_REPORT)
+	@test "$$(xmllint --xpath 'count(//testcase[skipped])' $(DEVNET_TESTING_REPORT))" = 0 \
+		|| { echo "Some devnet tests were skipped" >&2; exit 1; }
+	@test "$$(xmllint --xpath 'count(//testcase[contains(@classname, ".DevnetHybridAccountTests")])' $(DEVNET_TESTING_REPORT))" -gt 0 \
+		|| { echo "The hybrid account devnet tests did not run" >&2; exit 1; }
 
 docs:
 	xcodebuild docbuild \

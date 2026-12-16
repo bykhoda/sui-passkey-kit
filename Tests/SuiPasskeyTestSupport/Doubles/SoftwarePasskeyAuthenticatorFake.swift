@@ -26,6 +26,10 @@ public actor SoftwarePasskeyAuthenticatorFake: PasskeyAuthenticating {
         flags = isUserVerified ? 0x05 : 0x01
     }
 
+    nonisolated public func account(userName: String) -> PasskeyAccount {
+        PasskeyAccount(credentialID: credentialID, publicKey: publicKey, relyingPartyID: relyingPartyID, userName: userName)
+    }
+
     public func register(challenge: Data, userID: Data, userName: String) throws -> PasskeyRegistration {
         throw PasskeyError.unexpectedCeremony("webauthn.create")
     }
