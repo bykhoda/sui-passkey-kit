@@ -25,6 +25,14 @@ Every ceremony is verified before its result is used: the relying party, user pr
 
 - ``PasskeySigner``
 
+### Quantum-Safe Signing
+
+- ``MLDSA65Signing``
+- ``SecureEnclaveMLDSA65Signer``
+- ``SoftwareMLDSA65Signer``
+- ``KeychainMLDSA65KeyStore``
+- ``MLDSA65KeyStoreError``
+
 ### Transactions
 
 - ``PasskeyTransactionSender``

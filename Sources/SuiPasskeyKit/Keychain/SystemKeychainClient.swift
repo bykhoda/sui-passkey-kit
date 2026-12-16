@@ -4,14 +4,22 @@ import Security
 /// Generic password storage in the data protection keychain.
 ///
 /// Synchronizable items follow the user's passkeys through iCloud Keychain; others never leave the device.
+/// Items that require an unlocked device cannot be read while it is locked.
 struct SystemKeychainClient: KeychainClient {
     private let accessGroup: String?
     private let isSynchronizable: Bool
+    private let requiresUnlockedDevice: Bool
     private let services: any KeychainServices
 
-    init(accessGroup: String?, isSynchronizable: Bool, services: any KeychainServices = SystemKeychainServices()) {
+    init(
+        accessGroup: String?,
+        isSynchronizable: Bool,
+        requiresUnlockedDevice: Bool = false,
+        services: any KeychainServices = SystemKeychainServices()
+    ) {
         self.accessGroup = accessGroup
         self.isSynchronizable = isSynchronizable
+        self.requiresUnlockedDevice = requiresUnlockedDevice
         self.services = services
     }
 
@@ -33,6 +41,25 @@ struct SystemKeychainClient: KeychainClient {
                 .map(\.item)
         case errSecItemNotFound:
             return []
+        default:
+            throw .unexpectedStatus(status)
+        }
+    }
+
+    func item(service: String, account: String) throws(KeychainError) -> Data? {
+        var query = itemQuery(service: service, account: account)
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        query[kSecReturnData as String] = true
+
+        let (status, result) = services.copyMatching(query)
+        switch status {
+        case errSecSuccess:
+            guard let data = result as? Data else {
+                throw .unexpectedItemData
+            }
+            return data
+        case errSecItemNotFound:
+            return nil
         default:
             throw .unexpectedStatus(status)
         }
@@ -62,9 +89,7 @@ struct SystemKeychainClient: KeychainClient {
     private func add(_ data: Data, query: [String: Any]) throws(KeychainError) {
         var attributes = query
         attributes[kSecValueData as String] = data
-        attributes[kSecAttrAccessible as String] = isSynchronizable
-            ? kSecAttrAccessibleAfterFirstUnlock
-            : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        attributes[kSecAttrAccessible as String] = accessibility
 
         let status = services.add(attributes)
         switch status {
@@ -77,6 +102,19 @@ struct SystemKeychainClient: KeychainClient {
             }
         default:
             throw .unexpectedStatus(status)
+        }
+    }
+
+    private var accessibility: CFString {
+        switch (isSynchronizable, requiresUnlockedDevice) {
+        case (true, false):
+            kSecAttrAccessibleAfterFirstUnlock
+        case (false, false):
+            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        case (true, true):
+            kSecAttrAccessibleWhenUnlocked
+        case (false, true):
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         }
     }
 
