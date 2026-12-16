@@ -21,24 +21,24 @@ public struct PasskeyTransactionSender: Sendable {
     /// that the node expects to succeed. Gas is paid with up to `SuiGasData.maximumPaymentCount` coins,
     /// so an account that holds more may need to merge them first.
     public func transferSUI(amount: UInt64, to recipient: SuiAddress) async throws -> SuiTransactionEffects {
-        let sender = signer.sender
-        async let gasPrice = client.referenceGasPrice()
-        async let coins = client.suiCoins(owner: sender)
-        let price = try await gasPrice
-        guard price <= SuiGasData.maximumPrice else {
-            throw PasskeyTransactionError.gasPriceTooHigh(price)
+        try await executePayingGas(spending: amount) { sender, gasData in
+            .transferSUI(amount: amount, to: recipient, sender: sender, gasData: gasData)
         }
-        let budget = try await simulatedBudget(amount: amount, to: recipient, sender: sender, price: price)
+    }
 
-        let payment = try await coins.sorted { $0.balance > $1.balance }
-        let available = Self.balance(of: payment)
-        let (required, overflow) = amount.addingReportingOverflow(budget)
-        guard !overflow, required <= available else {
-            throw PasskeyTransactionError.insufficientBalance(required: overflow ? .max : required, available: available)
+    /// Sends every SUI coin of the account to `recipient`, paying gas from them, so the recipient gets the balance
+    /// left after gas.
+    ///
+    /// Use it to move the SUI of a passkey account to a ``HybridAccount``. Signing it publishes the passkey's public key
+    /// if no earlier transaction did, so objects other than SUI coins left at the address, and anything sent to it later,
+    /// stay within reach of a quantum computer.
+    ///
+    /// It moves up to `SuiGasData.maximumPaymentCount` coins. If ``SuiGraphQLClient/suiCoins(owner:)`` still returns
+    /// coins afterwards, call it again.
+    public func transferAllSUI(to recipient: SuiAddress) async throws -> SuiTransactionEffects {
+        try await executePayingGas(spending: 0) { sender, gasData in
+            .transferAllSUI(to: recipient, sender: sender, gasData: gasData)
         }
-        let gasData = SuiGasData(payment: payment.map(\.reference), owner: sender, price: price, budget: budget)
-        let transaction = SuiTransactionData.transferSUI(amount: amount, to: recipient, sender: sender, gasData: gasData)
-        return try await signAndExecute(transaction)
     }
 
     /// Simulates a transaction built elsewhere, then signs and executes it if the simulation succeeds.
@@ -69,6 +69,24 @@ public struct PasskeyTransactionSender: Sendable {
             from: primary.reference,
             merging: selected.dropFirst().map(\.reference)
         )
+        return try await execute(kind, sponsor: sponsor)
+    }
+
+    /// Sends every SUI coin of the account to `recipient`, merged into one, while `sponsor` pays for gas.
+    ///
+    /// Use it to move the SUI of a passkey account to a ``HybridAccount`` when the account cannot pay for gas.
+    /// Signing it publishes the passkey's public key if no earlier transaction did, so objects other than SUI coins left
+    /// at the address, and anything sent to it later, stay within reach of a quantum computer.
+    ///
+    /// It moves up to `SuiGasData.maximumPaymentCount` coins. If ``SuiGraphQLClient/suiCoins(owner:)`` still returns
+    /// coins afterwards, call it again. An account without SUI throws
+    /// ``PasskeyTransactionError/insufficientBalance(required:available:)`` with a required balance of 1 MIST.
+    public func transferAllSUI(to recipient: SuiAddress, sponsor: any SuiTransactionSponsor) async throws -> SuiTransactionEffects {
+        let coins = try await client.suiCoins(owner: signer.sender).sorted { $0.balance > $1.balance }
+        guard let primary = coins.first, Self.balance(of: coins) > 0 else {
+            throw PasskeyTransactionError.insufficientBalance(required: 1, available: 0)
+        }
+        let kind = SuiTransactionKind.transferAllSUI(to: recipient, from: primary.reference, merging: coins.dropFirst().map(\.reference))
         return try await execute(kind, sponsor: sponsor)
     }
 
@@ -109,11 +127,29 @@ public struct PasskeyTransactionSender: Sendable {
         }
     }
 
-    private func simulatedBudget(amount: UInt64, to recipient: SuiAddress, sender: SuiAddress, price: UInt64) async throws -> UInt64 {
-        let gasData = SuiGasData(payment: [], owner: sender, price: price, budget: SuiGasData.maximumBudget)
-        let draft = SuiTransactionData.transferSUI(amount: amount, to: recipient, sender: sender, gasData: gasData)
-        let budget = try await simulate(draft).gasUsed.gasBudget(gasPrice: price)
-        return min(budget, SuiGasData.maximumBudget)
+    private func executePayingGas(
+        spending amount: UInt64,
+        _ transaction: (SuiAddress, SuiGasData) -> SuiTransactionData
+    ) async throws -> SuiTransactionEffects {
+        let sender = signer.sender
+        async let gasPrice = client.referenceGasPrice()
+        async let coins = client.suiCoins(owner: sender)
+        let price = try await gasPrice
+        guard price <= SuiGasData.maximumPrice else {
+            throw PasskeyTransactionError.gasPriceTooHigh(price)
+        }
+        let draftGasData = SuiGasData(payment: [], owner: sender, price: price, budget: SuiGasData.maximumBudget)
+        let simulatedBudget = try await simulate(transaction(sender, draftGasData)).gasUsed.gasBudget(gasPrice: price)
+        let budget = min(simulatedBudget, SuiGasData.maximumBudget)
+
+        let payment = try await coins.sorted { $0.balance > $1.balance }
+        let available = Self.balance(of: payment)
+        let (required, overflow) = amount.addingReportingOverflow(budget)
+        guard !overflow, required <= available else {
+            throw PasskeyTransactionError.insufficientBalance(required: overflow ? .max : required, available: available)
+        }
+        let gasData = SuiGasData(payment: payment.map(\.reference), owner: sender, price: price, budget: budget)
+        return try await signAndExecute(transaction(sender, gasData))
     }
 
     private func simulate(_ transaction: SuiTransactionData) async throws -> SuiTransactionEffects {

@@ -14,12 +14,30 @@ struct SuiTransactionKindTests {
         let coins = try vector.coins.map { try #require($0.reference) }
 
         let kind = SuiTransactionKind.transferSUI(
-            amount: try #require(UInt64(vector.amount)),
+            amount: try #require(vector.amount.flatMap(UInt64.init)),
             to: try #require(SuiAddress(vector.recipient)),
             from: try #require(coins.first),
             merging: Array(coins.dropFirst())
         )
 
+        #expect(kind.bcsRepresentation == vector.transactionKind)
+    }
+
+    @Test(
+        "Serializes a transfer of every coin of the sender like the TS SDK",
+        .tags(.conformance),
+        arguments: ConformanceVectors.shared.sponsoredTransfersAll
+    )
+    func serializesCoinTransferAllLikeTypeScript(vector: SponsoredTransferVector) throws {
+        let coins = try vector.coins.map { try #require($0.reference) }
+
+        let kind = SuiTransactionKind.transferAllSUI(
+            to: try #require(SuiAddress(vector.recipient)),
+            from: try #require(coins.first),
+            merging: Array(coins.dropFirst())
+        )
+
+        #expect(vector.amount == nil)
         #expect(kind.bcsRepresentation == vector.transactionKind)
     }
 
