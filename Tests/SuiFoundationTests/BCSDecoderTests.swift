@@ -41,6 +41,24 @@ struct BCSDecoderTests {
         }
     }
 
+    @Test("Decodes little-endian u16 values", arguments: [UInt16(0), 1, 0x0102, .max])
+    func decodesUInt16(value: UInt16) throws {
+        var encoder = BCSEncoder()
+        encoder.encode(uint16: value)
+        var decoder = BCSDecoder(data: encoder.data)
+
+        #expect(try decoder.decodeUInt16() == value)
+        #expect(decoder.isAtEnd)
+    }
+
+    @Test("Rejects a u16 shorter than two bytes")
+    func rejectsTruncatedUInt16() {
+        #expect(throws: BCSError.unexpectedEndOfData) {
+            var decoder = BCSDecoder(data: Data([0xFF]))
+            _ = try decoder.decodeUInt16()
+        }
+    }
+
     @Test("Decodes little-endian u64 values", arguments: [UInt64(0), 1, 0x0102_0304_0506_0708, .max])
     func decodesUInt64(value: UInt64) throws {
         var encoder = BCSEncoder()

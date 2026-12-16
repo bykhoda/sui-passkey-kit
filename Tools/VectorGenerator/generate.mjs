@@ -1,10 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { bcs, toBase58, toBase64 } from '@mysten/bcs';
-import { messageWithIntent } from '@mysten/sui/cryptography';
+import { messageWithIntent, toSerializedSignature } from '@mysten/sui/cryptography';
+import { MLDSA65Keypair, MLDSA65PublicKey } from '@mysten/sui/keypairs/mldsa65';
 import { PasskeyKeypair, PasskeyPublicKey, findCommonPublicKey } from '@mysten/sui/keypairs/passkey';
+import { MultiSigPublicKey } from '@mysten/sui/multisig';
 import { Transaction } from '@mysten/sui/transactions';
 import { p256 } from '@noble/curves/nist.js';
+import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { blake2b } from '@noble/hashes/blake2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
@@ -237,6 +240,103 @@ const sponsoredTransfers = [
   }),
 ];
 
+const intentDigest = (intentScope, payload) => {
+  const intentValue = intentScope === 'PersonalMessage' ? bcs.byteVector().serialize(payload).toBytes() : payload;
+  return blake2b(messageWithIntent(intentScope, intentValue), { dkLen: 32 });
+};
+
+const mldsa65Key = (name) => {
+  const seed = sha256(utf8ToBytes(`sui-passkey-kit/mldsa65-${name}`));
+  const { publicKey, secretKey } = ml_dsa65.keygen(seed);
+  const sdkPublicKey = MLDSA65Keypair.fromSecretKey(seed).getPublicKey();
+  if (hex(sdkPublicKey.toRawBytes()) !== hex(publicKey)) throw new Error(`TS SDK derived another ML-DSA-65 key for ${name}`);
+  return { name, seed, secretKey, publicKey: sdkPublicKey };
+};
+
+const deviceKey = mldsa65Key('device');
+const backupKey = mldsa65Key('backup');
+
+const mldsa65SigningCase = async (name, key, intentScope, payload) => {
+  const digest = intentDigest(intentScope, payload);
+  const signature = ml_dsa65.sign(digest, key.secretKey, { extraEntropy: false });
+  const serializedSignature = toSerializedSignature({ signatureScheme: 'MLDSA65', signature, publicKey: key.publicKey });
+  const verified = intentScope === 'PersonalMessage'
+    ? await key.publicKey.verifyPersonalMessage(payload, serializedSignature)
+    : await key.publicKey.verifyTransaction(payload, serializedSignature);
+  if (!verified) throw new Error(`TS SDK rejected ${name}`);
+  return { name, key: key.name, intentScope, payload: hex(payload), digest: hex(digest), signature: hex(signature), serializedSignature };
+};
+
+const mldsa65Signing = [
+  await mldsa65SigningCase('deviceTransaction', deviceKey, 'TransactionData', transactionBytes),
+  await mldsa65SigningCase('backupPersonalMessage', backupKey, 'PersonalMessage', personalMessage),
+];
+
+const passkeyMember = { scheme: 'Passkey', publicKey: new PasskeyPublicKey(compressed), signature: signing[0].serializedSignature };
+const deviceMember = { scheme: 'MLDSA65', publicKey: deviceKey.publicKey, signature: mldsa65Signing[0].serializedSignature };
+const backupSignature = await mldsa65SigningCase('backupTransaction', backupKey, 'TransactionData', transactionBytes);
+const backupMember = { scheme: 'MLDSA65', publicKey: backupKey.publicKey, signature: backupSignature.serializedSignature };
+
+const multiSigCase = async (name, members, threshold, signers) => {
+  const publicKey = MultiSigPublicKey.fromPublicKeys({
+    threshold,
+    publicKeys: members.map(({ member, weight }) => ({ publicKey: member.publicKey, weight })),
+  });
+  const memberSignatures = signers.map((member) => member.signature);
+  const serializedSignature = publicKey.combinePartialSignatures(memberSignatures);
+  if (!(await publicKey.verifyTransaction(transactionBytes, serializedSignature))) throw new Error(`TS SDK rejected ${name}`);
+  return {
+    name,
+    members: members.map(({ member, weight }) => ({ scheme: member.scheme, publicKey: hex(member.publicKey.toRawBytes()), weight })),
+    threshold,
+    publicKey: hex(publicKey.toRawBytes()),
+    suiAddress: publicKey.toSuiAddress(),
+    intentScope: 'TransactionData',
+    payload: hex(transactionBytes),
+    memberSignatures,
+    serializedSignature,
+  };
+};
+
+const hybridCommittee = [{ member: passkeyMember, weight: 1 }, { member: deviceMember, weight: 1 }];
+const backedUpCommittee = [...hybridCommittee, { member: backupMember, weight: 1 }];
+
+const multiSigs = [
+  await multiSigCase('passkeyAndDevice', hybridCommittee, 2, [passkeyMember, deviceMember]),
+  await multiSigCase('passkeyAndBackup', backedUpCommittee, 2, [passkeyMember, backupMember]),
+  await multiSigCase('deviceAndBackup', backedUpCommittee, 2, [deviceMember, backupMember]),
+];
+
+const transferAllCase = async (name, { sender, recipient, gasPrice, gasBudget, gasPayment }) => {
+  const transaction = new Transaction();
+  transaction.setSender(sender);
+  transaction.setGasPrice(gasPrice);
+  transaction.setGasBudget(gasBudget);
+  transaction.setExpiration({ None: true });
+  transaction.setGasPayment(gasPayment);
+  transaction.transferObjects([transaction.gas], recipient);
+  const transactionData = await transaction.build();
+  const digest = await transaction.getDigest();
+  return { name, sender, recipient, gasPrice, gasBudget, gasPayment, transactionData: hex(transactionData), digest };
+};
+
+const transferAll = [
+  await transferAllCase('singleCoinToHybrid', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    recipient: multiSigs[0].suiAddress,
+    gasPrice: 1000,
+    gasBudget: 2_000_000,
+    gasPayment: [objectReference(0x41, '3')],
+  }),
+  await transferAllCase('manyCoinsToBackedUpHybrid', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    recipient: multiSigs[1].suiAddress,
+    gasPrice: 750,
+    gasBudget: 50_000_000_000,
+    gasPayment: [objectReference(0x42, '1'), objectReference(0x43, '9007199254740991'), objectReference(0x44, '300')],
+  }),
+];
+
 const vectors = {
   generator: '@mysten/sui 3.1.2',
   relyingPartyID: RELYING_PARTY_ID,
@@ -257,6 +357,12 @@ const vectors = {
   signing,
   transfers,
   sponsoredTransfers,
+  mldsa65: {
+    keys: [deviceKey, backupKey].map((key) => ({ name: key.name, seed: hex(key.seed), publicKey: hex(key.publicKey.toRawBytes()), suiAddress: key.publicKey.toSuiAddress() })),
+    signing: [...mldsa65Signing, backupSignature],
+  },
+  multiSigs,
+  transferAll,
   blake2b: [
     ...blake2bInputs.map((input) => ({ input: hex(utf8ToBytes(input)), outputLength: 32, digest: hex(blake2b(utf8ToBytes(input), { dkLen: 32 })) })),
     { input: hex(longInput), outputLength: 32, digest: hex(blake2b(longInput, { dkLen: 32 })) },

@@ -54,7 +54,7 @@ public struct PasskeyPublicKey: Hashable, Sendable {
 
     /// The Sui address derived from the passkey signature scheme flag and this key.
     public var suiAddress: SuiAddress {
-        SuiAddress(publicKey: self)
+        SuiAddress(scheme: .passkey, publicKey: compressedRepresentation)
     }
 
     func isValidSignature(_ signature: P256LowSSignature, for message: Data) -> Bool {
