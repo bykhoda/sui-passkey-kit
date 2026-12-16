@@ -42,7 +42,7 @@ let package = Package(
         ),
         .testTarget(
             name: "SuiPasskeyIntegrationTests",
-            dependencies: ["SuiPasskeyKit", "SuiPasskeyTestSupport"]
+            dependencies: ["SuiFoundation", "SuiPasskeyKit", "SuiPasskeyTestSupport"]
         ),
     ],
     swiftLanguageModes: [.v6]

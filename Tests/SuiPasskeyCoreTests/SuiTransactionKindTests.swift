@@ -1,0 +1,42 @@
+import Foundation
+@testable import SuiPasskeyCore
+import SuiPasskeyTestSupport
+import Testing
+
+@Suite("Sui transaction kind")
+struct SuiTransactionKindTests {
+    @Test(
+        "Serializes a transfer from the sender's coins like the TS SDK",
+        .tags(.conformance),
+        arguments: ConformanceVectors.shared.sponsoredTransfers
+    )
+    func serializesCoinTransferLikeTypeScript(vector: SponsoredTransferVector) throws {
+        let coins = try vector.coins.map { try #require($0.reference) }
+
+        let kind = SuiTransactionKind.transferSUI(
+            amount: try #require(UInt64(vector.amount)),
+            to: try #require(SuiAddress(vector.recipient)),
+            from: try #require(coins.first),
+            merging: Array(coins.dropFirst())
+        )
+
+        #expect(kind.bcsRepresentation == vector.transactionKind)
+    }
+
+    @Test("Builds the commands of a gas coin transfer", .tags(.conformance), arguments: ConformanceVectors.shared.transfers)
+    func serializesGasCoinTransferLikeTypeScript(vector: TransferVector) throws {
+        let kind = SuiTransactionKind.transferSUI(
+            amount: try #require(UInt64(vector.amount)),
+            to: try #require(SuiAddress(vector.recipient))
+        )
+
+        #expect(vector.transactionData.dropFirst().starts(with: kind.bcsRepresentation))
+    }
+
+    @Test("Keeps bytes from another builder as they are")
+    func wrapsForeignBytes() {
+        let bytes = Data([0x00, 0x01, 0x02])
+
+        #expect(SuiTransactionKind(bcsRepresentation: bytes).bcsRepresentation == bytes)
+    }
+}

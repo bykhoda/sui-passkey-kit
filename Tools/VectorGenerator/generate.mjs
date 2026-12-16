@@ -183,6 +183,60 @@ const transfers = [
   }),
 ];
 
+const sponsoredTransferCase = async (name, { sender, sponsor, recipient, amount, coins, gasPrice, gasBudget, gasPayment }) => {
+  const transaction = new Transaction();
+  transaction.setSender(sender);
+  transaction.setGasOwner(sponsor);
+  transaction.setGasPrice(gasPrice);
+  transaction.setGasBudget(gasBudget);
+  transaction.setExpiration({ None: true });
+  transaction.setGasPayment(gasPayment);
+  const [primary, ...merged] = coins.map((reference) => transaction.objectRef(reference));
+  if (merged.length > 0) transaction.mergeCoins(primary, merged);
+  const [coin] = transaction.splitCoins(primary, [amount]);
+  transaction.transferObjects([coin], recipient);
+  const transactionKind = await transaction.build({ onlyTransactionKind: true });
+  const transactionData = await transaction.build();
+  const digest = await transaction.getDigest();
+  return {
+    name,
+    sender,
+    sponsor,
+    recipient,
+    amount: String(amount),
+    coins,
+    gasPrice,
+    gasBudget,
+    gasPayment,
+    transactionKind: hex(transactionKind),
+    transactionData: hex(transactionData),
+    digest,
+  };
+};
+
+const sponsoredTransfers = [
+  await sponsoredTransferCase('singleCoin', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    sponsor: `0x${'5a'.repeat(32)}`,
+    recipient: `0x${'cd'.repeat(32)}`,
+    amount: 1_000_000_000n,
+    coins: [objectReference(0x21, '4')],
+    gasPrice: 1000,
+    gasBudget: 2_000_000,
+    gasPayment: [objectReference(0x31, '12')],
+  }),
+  await sponsoredTransferCase('mergedCoins', {
+    sender: new PasskeyPublicKey(compressed).toSuiAddress(),
+    sponsor: `0x${'5b'.repeat(32)}`,
+    recipient: `0x${'00'.repeat(31)}02`,
+    amount: 18_446_744_073_709_551_615n,
+    coins: [objectReference(0x22, '1'), objectReference(0x23, '9007199254740991'), objectReference(0x24, '300')],
+    gasPrice: 750,
+    gasBudget: 50_000_000_000,
+    gasPayment: [objectReference(0x32, '5'), objectReference(0x33, '6')],
+  }),
+];
+
 const vectors = {
   generator: '@mysten/sui 3.1.2',
   relyingPartyID: RELYING_PARTY_ID,
@@ -202,6 +256,7 @@ const vectors = {
   },
   signing,
   transfers,
+  sponsoredTransfers,
   blake2b: [
     ...blake2bInputs.map((input) => ({ input: hex(utf8ToBytes(input)), outputLength: 32, digest: hex(blake2b(utf8ToBytes(input), { dkLen: 32 })) })),
     { input: hex(longInput), outputLength: 32, digest: hex(blake2b(longInput, { dkLen: 32 })) },

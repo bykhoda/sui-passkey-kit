@@ -4,7 +4,6 @@ import Foundation
 /// BCS-serialized `TransactionData`: the bytes a passkey signs and a node executes.
 public struct SuiTransactionData: Hashable, Sendable {
     private static let versionOneTag: UInt8 = 0
-    private static let programmableTransactionTag: UInt8 = 0
     private static let noExpirationTag: UInt8 = 0
     private static let digestDomain = Data("TransactionData::".utf8)
     private static let digestLength = 32
@@ -21,11 +20,11 @@ public struct SuiTransactionData: Hashable, Sendable {
         self.bcsRepresentation = bcsRepresentation
     }
 
-    init(sender: SuiAddress, gasData: SuiGasData, transaction: ProgrammableTransaction) {
+    /// Builds a transaction that runs `kind` for `sender`, paying gas as `gasData` says, with no expiration.
+    public init(kind: SuiTransactionKind, sender: SuiAddress, gasData: SuiGasData) {
         var encoder = BCSEncoder()
         encoder.encode(byte: Self.versionOneTag)
-        encoder.encode(byte: Self.programmableTransactionTag)
-        transaction.encode(into: &encoder)
+        encoder.encode(rawBytes: kind.bcsRepresentation)
         encoder.encode(rawBytes: sender.rawValue)
         Self.encode(gasData, into: &encoder)
         encoder.encode(byte: Self.noExpirationTag)
@@ -39,27 +38,53 @@ public struct SuiTransactionData: Hashable, Sendable {
         sender: SuiAddress,
         gasData: SuiGasData
     ) -> SuiTransactionData {
-        var amountEncoder = BCSEncoder()
-        amountEncoder.encode(uint64: amount)
-        let transaction = ProgrammableTransaction(
-            inputs: [.pure(amountEncoder.data), .pure(recipient.rawValue)],
-            commands: [
-                .splitCoins(.gasCoin, amounts: [.input(0)]),
-                .transferObjects([.nestedResult(command: 0, result: 0)], recipient: .input(1)),
-            ]
-        )
-        return SuiTransactionData(sender: sender, gasData: gasData, transaction: transaction)
+        SuiTransactionData(kind: .transferSUI(amount: amount, to: recipient), sender: sender, gasData: gasData)
+    }
+
+    /// Returns the gas data when these bytes run exactly `kind` for `sender`, and `nil` otherwise.
+    ///
+    /// The expiration that follows the gas data is not inspected.
+    package func gasData(ifRunning kind: SuiTransactionKind, for sender: SuiAddress) -> SuiGasData? {
+        let prefix = Data([Self.versionOneTag]) + kind.bcsRepresentation + sender.rawValue
+        guard bcsRepresentation.starts(with: prefix) else {
+            return nil
+        }
+        var decoder = BCSDecoder(data: Data(bcsRepresentation.dropFirst(prefix.count)))
+        return Self.decodeGasData(from: &decoder)
     }
 
     private static func encode(_ gasData: SuiGasData, into encoder: inout BCSEncoder) {
         encoder.encode(uleb128: gasData.payment.count)
         for reference in gasData.payment {
-            encoder.encode(rawBytes: reference.objectID.rawValue)
-            encoder.encode(uint64: reference.version)
-            encoder.encode(byteVector: reference.digest)
+            reference.encode(into: &encoder)
         }
         encoder.encode(rawBytes: gasData.owner.rawValue)
         encoder.encode(uint64: gasData.price)
         encoder.encode(uint64: gasData.budget)
+    }
+
+    private static func decodeGasData(from decoder: inout BCSDecoder) -> SuiGasData? {
+        guard
+            let paymentCount = try? decoder.decodeULEB128(),
+            paymentCount <= SuiGasData.maximumPaymentCount
+        else {
+            return nil
+        }
+        var payment: [SuiObjectReference] = []
+        for _ in 0..<paymentCount {
+            guard let reference = SuiObjectReference(decoder: &decoder) else {
+                return nil
+            }
+            payment.append(reference)
+        }
+        guard
+            let ownerBytes = try? decoder.decodeRawBytes(count: SuiAddress.length),
+            let owner = SuiAddress(rawValue: ownerBytes),
+            let price = try? decoder.decodeUInt64(),
+            let budget = try? decoder.decodeUInt64()
+        else {
+            return nil
+        }
+        return SuiGasData(payment: payment, owner: owner, price: price, budget: budget)
     }
 }

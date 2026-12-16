@@ -4,12 +4,17 @@ import Foundation
 struct ProgrammableTransaction: Sendable {
     enum Input: Sendable {
         case pure(Data)
+        case ownedObject(SuiObjectReference)
 
         func encode(into encoder: inout BCSEncoder) {
             switch self {
             case .pure(let bytes):
                 encoder.encode(byte: 0)
                 encoder.encode(byteVector: bytes)
+            case .ownedObject(let reference):
+                encoder.encode(byte: 1)
+                encoder.encode(byte: 0)
+                reference.encode(into: &encoder)
             }
         }
     }
@@ -37,6 +42,7 @@ struct ProgrammableTransaction: Sendable {
     enum Command: Sendable {
         case transferObjects([Argument], recipient: Argument)
         case splitCoins(Argument, amounts: [Argument])
+        case mergeCoins(Argument, sources: [Argument])
 
         func encode(into encoder: inout BCSEncoder) {
             switch self {
@@ -48,6 +54,10 @@ struct ProgrammableTransaction: Sendable {
                 encoder.encode(byte: 2)
                 coin.encode(into: &encoder)
                 Self.encode(amounts, into: &encoder)
+            case .mergeCoins(let coin, let sources):
+                encoder.encode(byte: 3)
+                coin.encode(into: &encoder)
+                Self.encode(sources, into: &encoder)
             }
         }
 

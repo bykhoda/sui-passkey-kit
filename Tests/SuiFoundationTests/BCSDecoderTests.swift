@@ -41,6 +41,24 @@ struct BCSDecoderTests {
         }
     }
 
+    @Test("Decodes little-endian u64 values", arguments: [UInt64(0), 1, 0x0102_0304_0506_0708, .max])
+    func decodesUInt64(value: UInt64) throws {
+        var encoder = BCSEncoder()
+        encoder.encode(uint64: value)
+        var decoder = BCSDecoder(data: encoder.data)
+
+        #expect(try decoder.decodeUInt64() == value)
+        #expect(decoder.isAtEnd)
+    }
+
+    @Test("Rejects a u64 shorter than eight bytes")
+    func rejectsTruncatedUInt64() {
+        #expect(throws: BCSError.unexpectedEndOfData) {
+            var decoder = BCSDecoder(data: Data(repeating: 0xFF, count: 7))
+            _ = try decoder.decodeUInt64()
+        }
+    }
+
     @Test("Rejects a vector longer than the remaining data")
     func rejectsTruncatedVector() {
         #expect(throws: BCSError.unexpectedEndOfData) {
