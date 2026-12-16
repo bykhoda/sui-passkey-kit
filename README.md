@@ -178,7 +178,13 @@ Attestation statements are not verified: registration requests no attestation, p
 
 ### Quantum computers
 
-Sui passkey signatures are ECDSA over P-256, and ES256 is the only algorithm AuthenticationServices names for passkeys, so neither this package nor an app can choose another one. A large enough quantum computer could derive the private key from the public key. Every passkey signature carries that key, so it is public once an account has sent a transaction, and whoever derives the private key can move the account's funds. A Sui address is derived from its key, which therefore cannot be replaced in place: protecting funds means moving them to a quantum-safe scheme once Sui supports one. A multisig of a passkey and a Secure Enclave key is not such a scheme, since both keys are P-256.
+Sui passkey signatures are ECDSA over P-256, and ES256 is the only algorithm AuthenticationServices names for passkeys, so neither this package nor an app can choose another one. A large enough quantum computer could derive the private key from the public key. Every passkey signature carries that key, so it is public once an account has sent a transaction, and whoever derives the private key can move the account's funds. A Sui address is derived from its key, so the key cannot be replaced in place.
+
+Sui already accepts a quantum-safe scheme of its own: ML-DSA-65 from FIPS 204, under signature flag `0x07`. The `mldsa65_auth` protocol flag has been on since protocol version 145, and in December 2026 mainnet ran version 145, testnet 146 and devnet 147. Version 145 also refuses ML-DSA-65 members in the deprecated multisig format, so an account that holds one signs in the upgraded format only.
+
+A passkey cannot sign with ML-DSA-65, but a multisig account can require both: the upgraded multisig format accepts an ML-DSA-65 member, and the Secure Enclave has held ML-DSA-65 keys since iOS 26 and macOS 26. In a 2-of-2 of a passkey and such a key, the ML-DSA-65 member alone carries the quantum resistance: a quantum adversary who derives the passkey's private key still falls short of the threshold, and no known classical attack breaks either key. The threshold cuts the other way too. The account is only as available as its least available key, a Secure Enclave key is bound to one device and never syncs, and a 2-of-2 keeps no spare, so a lost, wiped or replaced device leaves the funds unspendable however many devices hold the passkey. Backup belongs in the committee, and has to be settled before such an account holds anything.
+
+This package does not build that account yet; it signs as a single passkey. A multisig address follows from its committee, so adopting one means moving the funds to it rather than rotating a key. A multisig of a passkey and a Secure Enclave secp256r1 key is not an alternative: it keeps a key out of reach of software on the device, not of a quantum computer, since both keys are P-256.
 
 Recorded traffic is a smaller risk. The client sends signed transactions and reads public chain state, so a recording reveals little beyond which addresses a client looked up. URLSession offers the hybrid `X25519MLKEM768` key exchange from iOS 26 and macOS 26, and in December 2026 the public Sui GraphQL endpoints negotiated it. Older systems and endpoints you configure yourself may fall back to a classical key exchange.
 
@@ -223,7 +229,7 @@ Releases are automated with release-please once CI passes on `main`: merging its
 
 ## Roadmap
 
-- Passkey multisig with a Secure Enclave secp256r1 key
+- Hybrid accounts: a quantum-safe multisig of a passkey and ML-DSA-65 keys in the Secure Enclave
 - Move calls and object transfers in the transaction builder
 
 ## License
