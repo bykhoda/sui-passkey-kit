@@ -11,6 +11,7 @@ Seedless Sui accounts on Apple platforms. SuiPasskeyKit implements the Sui passk
 
 - **Zero dependencies.** CryptoKit, AuthenticationServices and Security only. BLAKE2b, BCS and CBOR are implemented in the package.
 - **Byte-for-byte compatible.** Addresses, intent digests, BCS, BLAKE2b and serialized signatures are tested against vectors produced by the official `@mysten/sui` TypeScript SDK.
+- **Quantum-safe accounts.** A hybrid multisig adds ML-DSA-65 keys to the passkey, so a quantum computer that breaks the passkey cannot spend what the account holds, and a passkey account moves its SUI there with its own gas or a sponsor's.
 - **Talks to Sui directly.** A URLSession-only GraphQL client builds, simulates, signs and executes SUI transfers, including sponsored ones; a nightly job proves on devnet that validators accept the signatures.
 - **Verified before use.** Registration and assertion ceremonies are validated and signatures are verified locally before they are returned.
 - **Swift 6 strict concurrency.** Sendable value types, actors and `async`/`await` throughout.
@@ -19,6 +20,7 @@ Seedless Sui accounts on Apple platforms. SuiPasskeyKit implements the Sui passk
 
 - iOS 16, macOS 13 or visionOS 1
 - Xcode 16.4 or later
+- Signing for hybrid accounts: iOS 26, macOS 26 or visionOS 26, built with Xcode 26
 - An associated domain that serves `webcredentials` for your app
 
 ## Installation
@@ -115,6 +117,33 @@ let effects = try await sender.transferSUI(amount: 1_000_000_000, to: recipient,
 
 A sponsored transfer spends the account's own coins and leaves gas to the sponsor, so an account with no SUI for gas can still send. Before the passkey signs, the sender checks that the transaction the sponsor returned runs exactly the commands it asked for, for this account, with gas the account does not pay, and that it succeeds in simulation. The sponsor keeps the signed transaction and can still execute it after a failed or cancelled call, until the coins it spends change. `execute(_:sponsor:)` runs the same flow for a `SuiTransactionKind` built by another library.
 
+### Move to a quantum-safe account
+
+```swift
+if #available(iOS 26, macOS 26, visionOS 26, *) {
+    let device = try SecureEnclaveMLDSA65Signer()
+    let hybrid = try HybridAccount(
+        passkeyPublicKey: account.publicKey,
+        devicePublicKey: device.publicKey,
+        backupPublicKey: backupPublicKey
+    )
+    try await KeychainMLDSA65KeyStore().save(device)
+    try saveHybridAccount(JSONEncoder().encode(hybrid))  // wherever the app keeps its accounts
+
+    let client = SuiGraphQLClient(network: .mainnet)
+    let move = try await PasskeyTransactionSender(signer: signer, client: client).transferAllSUI(to: hybrid.address)
+    print(move.digest)
+
+    let hybridSigner = try HybridSigner(account: hybrid, members: [.passkey(signer), .mldsa65(device)])
+    let hybridSender = PasskeyTransactionSender(signer: hybridSigner, client: client)
+    let effects = try await hybridSender.transferSUI(amount: 1_000_000_000, to: recipient)
+}
+```
+
+`backupPublicKey` belongs to an ML-DSA-65 key kept away from the device, such as one in the Secure Enclave of another device. Leaving it out makes a 2-of-2 that does not survive losing the device or the passkey. Save the device key and the `HybridAccount`, which is `Codable`, before any funds move: the passkey alone cannot rebuild the address. Reading the key back with `KeychainMLDSA65KeyStore.signer(for:)` before the move shows that it restores.
+
+The move pays gas from the coins it sends; `transferAllSUI(to:sponsor:)` lets a sponsor pay instead. Each call moves up to 256 coins, so call it again while `client.suiCoins(owner: account.address)` still returns coins. To recover without the passkey, or without the device, pass the two keys that remain to `HybridSigner`. On the Simulator, which has no Secure Enclave, `SoftwareMLDSA65Signer` stands in for the device key on test networks only: its seed is the whole key, it sits in the Simulator's Keychain, and it is gone once the Simulator is erased.
+
 ### Sign a transaction
 
 ```swift
@@ -155,8 +184,8 @@ graph TD
 | Module | Responsibility |
 | --- | --- |
 | `SuiFoundation` | BLAKE2b, BCS, base58 and base64url primitives |
-| `SuiPasskeyCore` | WebAuthn parsing, intent messages, SIP-9 encoding, ceremony verification, P-256 public key recovery and BCS `TransactionData`, using Foundation and CryptoKit only |
-| `SuiPasskeyKit` | `PlatformPasskeyAuthenticator`, `PasskeyRegistrar`, `PasskeyAccountRecoverer`, `PasskeySigner`, `PasskeyTransactionSender`, the GraphQL client and the Keychain account store |
+| `SuiPasskeyCore` | WebAuthn parsing, intent messages, SIP-9 encoding, ceremony verification, P-256 public key recovery, ML-DSA-65 and upgraded multisig verification and BCS `TransactionData`, using Foundation and CryptoKit only |
+| `SuiPasskeyKit` | `PlatformPasskeyAuthenticator`, `PasskeyRegistrar`, `PasskeyAccountRecoverer`, `PasskeySigner`, `HybridAccount`, `HybridSigner`, the ML-DSA-65 signers, `PasskeyTransactionSender`, the GraphQL client and the Keychain stores |
 
 The registrar, the recoverer and the signer depend on protocols (`PasskeyAuthenticating`, `PasskeyAccountStore`) rather than on AuthenticationServices and the Keychain, so they run unchanged against another authenticator, another store or a test double.
 
@@ -182,9 +211,11 @@ Sui passkey signatures are ECDSA over P-256, and ES256 is the only algorithm Aut
 
 Sui already accepts a quantum-safe scheme of its own: ML-DSA-65 from FIPS 204, under signature flag `0x07`. The `mldsa65_auth` protocol flag has been on since protocol version 145, and in December 2026 mainnet ran version 145, testnet 146 and devnet 147. Version 145 also refuses ML-DSA-65 members in the deprecated multisig format, so an account that holds one signs in the upgraded format only.
 
-A passkey cannot sign with ML-DSA-65, but a multisig account can require both: the upgraded multisig format accepts an ML-DSA-65 member, and the Secure Enclave has held ML-DSA-65 keys since iOS 26 and macOS 26. In a 2-of-2 of a passkey and such a key, the ML-DSA-65 member alone carries the quantum resistance: a quantum adversary who derives the passkey's private key still falls short of the threshold, and no known classical attack breaks either key. The threshold cuts the other way too. The account is only as available as its least available key, a Secure Enclave key is bound to one device and never syncs, and a 2-of-2 keeps no spare, so a lost, wiped or replaced device leaves the funds unspendable however many devices hold the passkey. Backup belongs in the committee, and has to be settled before such an account holds anything.
+A `HybridAccount` keeps the passkey and adds what it lacks. It is an upgraded multisig of the passkey, an ML-DSA-65 device key and an optional ML-DSA-65 backup key, each of weight 1 under a threshold of 2. No key reaches the threshold alone, so a quantum adversary who derives the passkey's private key still needs one of the ML-DSA-65 keys, and no known classical attack breaks either kind. The quantum resistance rests on the ML-DSA-65 keys alone, and it lasts while they stay secret: whoever holds one of them and derives the passkey's key, or holds both, can spend. `HybridSigner` signs with enough of the keys to reach the threshold and verifies each signature before combining them, and the nightly devnet job confirms that validators accept the passkey with the device key, and the two ML-DSA-65 keys without the passkey.
 
-This package does not build that account yet; it signs as a single passkey. A multisig address follows from its committee, so adopting one means moving the funds to it rather than rotating a key. A multisig of a passkey and a Secure Enclave secp256r1 key is not an alternative: it keeps a key out of reach of software on the device, not of a quantum computer, since both keys are P-256.
+The threshold cuts the other way too. A Secure Enclave key is bound to one device and never syncs, and `KeychainMLDSA65KeyStore` keeps keys on the device that saved them. Without a backup key the account is a 2-of-2 that a lost, wiped or replaced device leaves unspendable, however many devices hold the passkey. With one, the passkey and the backup key sign when the device is gone, and the device and backup keys sign when the passkey is. The package does not choose where the backup key lives, and that has to be settled before the account holds anything. A backup key is worth as much to an attacker as the device key. Keep it out of the iCloud Keychain that syncs the passkey, since whoever takes over that account would then hold two keys.
+
+A multisig address follows from its committee, so moving to a hybrid account means moving the funds, not rotating a key. `transferAllSUI(to:)` and `transferAllSUI(to:sponsor:)` send every SUI coin of the passkey account to the hybrid address. The old address stays exposed: signing the move publishes the passkey's public key if no earlier transaction did, and objects other than SUI coins left there, and anything sent to it later, remain within reach of a quantum computer. Once the move lands, treat the old address as exposed for good and send nothing more to it. A multisig of a passkey and a Secure Enclave secp256r1 key is not an alternative: it keeps a key out of reach of software on the device, not of a quantum computer, since both keys are P-256.
 
 Recorded traffic is a smaller risk. The client sends signed transactions and reads public chain state, so a recording reveals little beyond which addresses a client looked up. URLSession offers the hybrid `X25519MLKEM768` key exchange from iOS 26 and macOS 26, and in December 2026 the public Sui GraphQL endpoints negotiated it. Older systems and endpoints you configure yourself may fall back to a classical key exchange.
 
@@ -193,7 +224,8 @@ Recorded traffic is a smaller risk. The client sends signed transactions and rea
 - The client data origin is not compared. AuthenticationServices builds the client data itself and the relying party ID hash already binds the ceremony to your domain; a server that verifies assertions from browsers must check the origin on its own.
 - `PasskeySignature.verify(_:signer:)` mirrors a Sui validator, which does not know the relying party, so it checks the challenge, the signer and the signature but not the relying party or the flags. Use `PasskeyAssertionVerifier` for a ceremony you started.
 - `PasskeyTransactionSender.execute(_:)` signs the bytes it is given as they are, and the system passkey sheet does not show what a transaction does. Pass only transactions your app built or decoded and checked.
-- Gas is paid with up to 256 coins, the protocol limit. An account that holds more SUI coins may need to merge them first.
+- Gas is paid with up to 256 coins, the protocol limit. An account that holds more SUI coins may need to merge them first. `transferAllSUI` moves up to 256 coins per call too, so call it again while `SuiGraphQLClient.suiCoins(owner:)` still returns coins.
+- No store keeps a `HybridAccount`. It is `Codable`, and the app keeps it next to the passkey account.
 - A passkey's public key is only returned at registration. `KeychainPasskeyAccountStore` syncs accounts through iCloud Keychain by default, like the passkeys themselves; with sync turned off, a passkey used on a new device has no account until `PasskeyAccountRecoverer` recovers its key.
 
 ## Testing
@@ -229,7 +261,7 @@ Releases are automated with release-please once CI passes on `main`: merging its
 
 ## Roadmap
 
-- Hybrid accounts: a quantum-safe multisig of a passkey and ML-DSA-65 keys in the Secure Enclave
+- An upgrade to a hybrid account in the example app
 - Move calls and object transfers in the transaction builder
 
 ## License
