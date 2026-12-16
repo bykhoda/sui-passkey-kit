@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.2.0...0.3.0) (2026-12-16)
+
+
+### Features
+
+* **example:** add a devnet wallet app built on the kit ([#5](https://github.com/bykhoda/sui-passkey-kit/issues/5)) ([464fce8](https://github.com/bykhoda/sui-passkey-kit/commit/464fce8f38b7cf7b183dfa8435efc2480e460241))
+* let a sponsor pay gas for passkey transactions ([#8](https://github.com/bykhoda/sui-passkey-kit/issues/8)) ([a2fbbfd](https://github.com/bykhoda/sui-passkey-kit/commit/a2fbbfdd89b1a559149e9de775c7dda9f3849998))
+
+
+### Documentation
+
+* describe what quantum computers mean for passkey accounts ([#7](https://github.com/bykhoda/sui-passkey-kit/issues/7)) ([d46423c](https://github.com/bykhoda/sui-passkey-kit/commit/d46423ca655e2fa5b7c2989006e29bb3b2d97c08))
+
 ## [0.2.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.1.0...0.2.0) (2026-12-12)
 
 
