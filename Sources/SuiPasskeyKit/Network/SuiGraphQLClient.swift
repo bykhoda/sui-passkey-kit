@@ -10,6 +10,16 @@ public struct SuiGraphQLClient: Sendable {
         gasEffects { gasSummary { computationCost storageCost storageRebate } } }
         """
 
+    private static let addressAliasesQuery = """
+        query($address: SuiAddress!) { object(address: $address) { \
+        owner { kind: __typename ... on ConsensusAddressOwner { startVersion address { address } } } \
+        asMoveObject { contents { type { repr } json } } } }
+        """
+    private static let sharedObjectQuery = """
+        query($address: SuiAddress!) { object(address: $address) { \
+        owner { kind: __typename ... on Shared { initialSharedVersion } } } }
+        """
+
     private let endpoint: URL
     private let transport: any HTTPTransporting
 
@@ -89,6 +99,33 @@ public struct SuiGraphQLClient: Sendable {
             )
         )
         return try Self.effects(of: response.executeTransaction)
+    }
+
+    /// Returns the addresses whose signatures Sui accepts for `address`.
+    public func addressAliases(of address: SuiAddress) async throws -> SuiAddressAliases {
+        let objectID = AddressAliasModule.aliasesObjectID(of: address)
+        let response: AddressAliasesResponse = try await perform(
+            query: Self.addressAliasesQuery,
+            variables: ObjectVariables(address: objectID.description)
+        )
+        guard let object = response.object else {
+            return SuiAddressAliases(address: address)
+        }
+        guard let aliases = object.aliases(of: address, objectID: objectID) else {
+            throw SuiGraphQLError.malformedResponse
+        }
+        return aliases
+    }
+
+    func addressAliasStateVersion() async throws -> UInt64 {
+        let response: SharedObjectResponse = try await perform(
+            query: Self.sharedObjectQuery,
+            variables: ObjectVariables(address: AddressAliasModule.stateObjectID.description)
+        )
+        guard let version = response.initialSharedVersion else {
+            throw SuiGraphQLError.malformedResponse
+        }
+        return version
     }
 
     private func coinPage(owner: SuiAddress, after cursor: String?) async throws -> CoinPageResponse {

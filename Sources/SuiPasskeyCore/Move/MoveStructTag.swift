@@ -27,3 +27,13 @@ struct MoveStructTag: Hashable, Sendable {
         }
     }
 }
+
+// MARK: - CustomStringConvertible
+
+extension MoveStructTag: CustomStringConvertible {
+    var description: String {
+        let path = "\(address)::\(module)::\(name)"
+        guard !typeParameters.isEmpty else { return path }
+        return path + "<" + typeParameters.map(\.description).joined(separator: ", ") + ">"
+    }
+}

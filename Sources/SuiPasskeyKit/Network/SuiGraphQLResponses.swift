@@ -122,3 +122,94 @@ struct SimulationResponse: Decodable {
 struct ExecutionResponse: Decodable {
     let executeTransaction: EffectsResultResponse
 }
+
+struct AddressAliasesResponse: Decodable {
+    struct Object: Decodable {
+        let owner: Owner
+        let asMoveObject: MoveObject?
+
+        func aliases(of address: SuiAddress, objectID: SuiAddress) -> SuiAddressAliases? {
+            guard
+                owner.kind == Owner.consensusAddressOwnerKind,
+                let startVersion = owner.startVersion,
+                owner.address.flatMap({ SuiAddress($0.address) }) == address,
+                let contents = asMoveObject?.contents,
+                contents.type.repr == AddressAliasModule.aliasesType
+            else {
+                return nil
+            }
+            let aliases = contents.json.aliases.contents.compactMap(SuiAddress.init)
+            guard
+                !aliases.isEmpty,
+                aliases.count == contents.json.aliases.contents.count,
+                Set(aliases).count == aliases.count
+            else {
+                return nil
+            }
+            let object = SuiSharedObjectReference(
+                objectID: objectID,
+                initialSharedVersion: startVersion
+            )
+            return SuiAddressAliases(
+                address: address,
+                aliases: aliases,
+                object: object
+            )
+        }
+    }
+
+    struct Owner: Decodable {
+        static let consensusAddressOwnerKind = "ConsensusAddressOwner"
+
+        let kind: String
+        let startVersion: UInt64?
+        let address: OwnerAddress?
+    }
+
+    struct OwnerAddress: Decodable {
+        let address: String
+    }
+
+    struct MoveObject: Decodable {
+        let contents: Contents
+    }
+
+    struct Contents: Decodable {
+        let type: MoveType
+        let json: Fields
+    }
+
+    struct MoveType: Decodable {
+        let repr: String
+    }
+
+    struct Fields: Decodable {
+        let aliases: AliasSet
+    }
+
+    struct AliasSet: Decodable {
+        let contents: [String]
+    }
+
+    let object: Object?
+}
+
+struct SharedObjectResponse: Decodable {
+    struct Object: Decodable {
+        let owner: Owner
+    }
+
+    struct Owner: Decodable {
+        static let sharedKind = "Shared"
+
+        let kind: String
+        let initialSharedVersion: UInt64?
+    }
+
+    let object: Object?
+
+    var initialSharedVersion: UInt64? {
+        guard object?.owner.kind == Owner.sharedKind else { return nil }
+        return object?.owner.initialSharedVersion
+    }
+}

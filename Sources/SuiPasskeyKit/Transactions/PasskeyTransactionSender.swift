@@ -3,6 +3,7 @@ import Foundation
 /// Builds, signs and executes Sui transactions for a passkey account or a ``HybridAccount``.
 public struct PasskeyTransactionSender: Sendable {
     private let signer: any SuiTransactionSigning
+    private let account: SuiAddress
     private let client: any SuiTransactionClient
 
     /// Creates a sender for the account of a passkey.
@@ -11,7 +12,20 @@ public struct PasskeyTransactionSender: Sendable {
     }
 
     init(signer: any SuiTransactionSigning, client: any SuiTransactionClient) {
+        self.init(
+            signer: signer,
+            account: signer.sender,
+            client: client
+        )
+    }
+
+    init(
+        signer: any SuiTransactionSigning,
+        account: SuiAddress,
+        client: any SuiTransactionClient
+    ) {
         self.signer = signer
+        self.account = account
         self.client = client
     }
 
@@ -58,7 +72,7 @@ public struct PasskeyTransactionSender: Sendable {
         to recipient: SuiAddress,
         sponsor: any SuiTransactionSponsor
     ) async throws -> SuiTransactionEffects {
-        let coins = try await client.suiCoins(owner: signer.sender)
+        let coins = try await client.suiCoins(owner: account)
         let selected = Self.fewestCoins(covering: amount, from: coins)
         guard let primary = selected.first, Self.balance(of: selected) >= amount else {
             throw PasskeyTransactionError.insufficientBalance(required: amount, available: Self.balance(of: coins))
@@ -82,7 +96,7 @@ public struct PasskeyTransactionSender: Sendable {
     /// coins afterwards, call it again. An account without SUI throws
     /// ``PasskeyTransactionError/insufficientBalance(required:available:)`` with a required balance of 1 MIST.
     public func transferAllSUI(to recipient: SuiAddress, sponsor: any SuiTransactionSponsor) async throws -> SuiTransactionEffects {
-        let coins = try await client.suiCoins(owner: signer.sender).sorted { $0.balance > $1.balance }
+        let coins = try await client.suiCoins(owner: account).sorted { $0.balance > $1.balance }
         guard let primary = coins.first, Self.balance(of: coins) > 0 else {
             throw PasskeyTransactionError.insufficientBalance(required: 1, available: 0)
         }
@@ -97,7 +111,7 @@ public struct PasskeyTransactionSender: Sendable {
     /// so pass only transaction kinds your app built or checked. The sponsor keeps the signed transaction and can execute it
     /// later, even after this call throws, until an object it uses changes.
     public func execute(_ kind: SuiTransactionKind, sponsor: any SuiTransactionSponsor) async throws -> SuiTransactionEffects {
-        let sender = signer.sender
+        let sender = account
         let transaction = try await sponsor.sponsor(kind, sender: sender)
         guard let gasData = transaction.gasData(ifRunning: kind, for: sender), gasData.owner != sender else {
             throw PasskeyTransactionError.sponsorshipMismatch
@@ -107,6 +121,16 @@ public struct PasskeyTransactionSender: Sendable {
         let signature = try await signer.serializedSignature(forTransaction: transaction.bcsRepresentation)
         let effects = try await sponsor.execute(transaction, senderSignature: signature)
         return try checked(effects, of: transaction)
+    }
+
+    func execute(_ kind: SuiTransactionKind) async throws -> SuiTransactionEffects {
+        try await executePayingGas(spending: 0) { sender, gasData in
+            SuiTransactionData(
+                kind: kind,
+                sender: sender,
+                gasData: gasData
+            )
+        }
     }
 
     private static func fewestCoins(covering amount: UInt64, from coins: [SuiCoin]) -> [SuiCoin] {
@@ -131,7 +155,7 @@ public struct PasskeyTransactionSender: Sendable {
         spending amount: UInt64,
         _ transaction: (SuiAddress, SuiGasData) -> SuiTransactionData
     ) async throws -> SuiTransactionEffects {
-        let sender = signer.sender
+        let sender = account
         async let gasPrice = client.referenceGasPrice()
         async let coins = client.suiCoins(owner: sender)
         let price = try await gasPrice
@@ -184,6 +208,18 @@ extension PasskeyTransactionSender {
     /// Creates a sender for a ``HybridAccount``, whose members sign every transaction.
     public init(signer: HybridSigner, client: SuiGraphQLClient) {
         self.init(signer: signer, client: client as any SuiTransactionClient)
+    }
+
+    /// Creates a sender for `account`, an address whose alias set holds the address of the ``HybridAccount``,
+    /// so the hybrid account's members sign every transaction of `account`.
+    ///
+    /// ``PasskeyAccountUpgrader/upgrade()`` leaves a passkey account in this state.
+    public init(signer: HybridSigner, account: SuiAddress, client: SuiGraphQLClient) {
+        self.init(
+            signer: signer,
+            account: account,
+            client: client as any SuiTransactionClient
+        )
     }
 }
 #endif

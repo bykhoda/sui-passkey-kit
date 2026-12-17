@@ -378,14 +378,17 @@ const hybridAddress = multiSigs[0].suiAddress;
 
 const aliasesObjectCase = (name, owner) => ({ name, owner, objectId: aliasesObjectID(owner) });
 
-const aliasCallCase = (name, { function: fn, sharedObject, alias }) => ({
+const aliasCallCase = (name, { function: fn, sharedObject, alias, aliases }) => ({
   name,
   function: fn,
   sharedObject,
   alias,
+  aliases,
   transactionKind: transactionKind((transaction) => {
     const shared = transaction.sharedObjectRef({ ...sharedObject, mutable: true });
-    const args = alias === undefined ? [shared] : [shared, transaction.pure.address(alias)];
+    const args = [shared];
+    if (alias !== undefined) args.push(transaction.pure.address(alias));
+    if (aliases !== undefined) args.push(transaction.pure.vector('address', aliases));
     transaction.moveCall({ target: `0x2::address_alias::${fn}`, arguments: args });
   }),
 });
@@ -403,7 +406,8 @@ const addressAliases = {
     aliasCallCase('enableOnMainnet', { function: 'enable', sharedObject: { objectId: ADDRESS_ALIAS_STATE_ID, initialSharedVersion: '830599660' } }),
     aliasCallCase('enableAtHighestVersion', { function: 'enable', sharedObject: { objectId: ADDRESS_ALIAS_STATE_ID, initialSharedVersion: '18446744073709551615' } }),
     aliasCallCase('addHybrid', { function: 'add', sharedObject: passkeyAliases, alias: hybridAddress }),
-    aliasCallCase('removePasskey', { function: 'remove', sharedObject: passkeyAliases, alias: passkeyAddress }),
+    aliasCallCase('replaceWithHybrid', { function: 'replace_all', sharedObject: passkeyAliases, aliases: [hybridAddress] }),
+    aliasCallCase('replaceWithTwo', { function: 'replace_all', sharedObject: passkeyAliases, aliases: [hybridAddress, multiSigs[1].suiAddress] }),
   ],
 };
 

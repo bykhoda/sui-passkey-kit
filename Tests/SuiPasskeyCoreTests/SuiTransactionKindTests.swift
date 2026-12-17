@@ -66,8 +66,12 @@ struct SuiTransactionKindTests {
             kind = .enableAddressAliases(stateInitialSharedVersion: shared.initialSharedVersion)
         case .add:
             kind = .addAddressAlias(try #require(vector.alias.flatMap(SuiAddress.init)), to: shared)
-        case .remove:
-            kind = .removeAddressAlias(try #require(vector.alias.flatMap(SuiAddress.init)), from: shared)
+        case .replaceAll:
+            let addresses = try #require(vector.aliases).map { try #require(SuiAddress($0)) }
+            kind = .replaceAddressAliases(
+                with: addresses,
+                in: shared
+            )
         }
 
         #expect(kind.bcsRepresentation == vector.transactionKind)
