@@ -42,9 +42,12 @@ public struct PasskeyAccountUpgrader: Sendable {
     ///
     /// The passkey signs a transaction that enables aliases, unless the account already did, and one that adds
     /// the hybrid account, unless it is already there. The account pays gas for each. The passkey leaves the set only
-    /// through a transaction the network accepted from the hybrid account, so if any step fails, the passkey still
-    /// signs for the account and the upgrade can run again. The last transaction replaces the whole set, so no address
-    /// the network did not report keeps signing for the account.
+    /// through a transaction the network accepted from the hybrid account. The last transaction replaces the whole set,
+    /// so no address the network did not report keeps signing for the account.
+    ///
+    /// Steps already done are skipped, so the upgrade can run again after any error. An error from the last
+    /// transaction may come after the network applied it; the next run then throws
+    /// ``PasskeyAccountUpgradeError/alreadyUpgraded``, and the hybrid account signs for the account.
     ///
     /// - Throws: ``PasskeyAccountUpgradeError`` when the alias set does not allow the upgrade or did not show a change
     ///   in time, ``PasskeyTransactionError`` when a transaction is refused before or after signing,
