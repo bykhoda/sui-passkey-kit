@@ -1,5 +1,3 @@
-import Foundation
-import Security
 import SuiPasskeyKit
 @testable import SuiPasskeyWallet
 import Testing
@@ -45,27 +43,12 @@ struct ErrorMessageTests {
 
     @Test("An account that could not be saved is named, so it is not lost silently")
     func persistenceFailure() async throws {
-        let authenticator = SoftwarePasskeyAuthenticator(
-            relyingPartyID: WalletConfiguration.softwareRelyingPartyID,
-            keyStore: InMemorySoftwareKeyStore()
-        )
         let error = await #expect(throws: PasskeyPersistenceError.self) {
-            try await PasskeyRegistrar(authenticator: authenticator, store: FailingAccountStore()).register(userName: "alice")
+            let registrar = PasskeyRegistrar(authenticator: WalletFixtures.authenticator(), store: FailingAccountStore())
+            return try await registrar.register(userName: "alice")
         }
 
         let account = try #require(error?.account)
         #expect(ErrorMessage.text(for: try #require(error))?.contains(account.address.description) == true)
     }
-}
-
-private struct FailingAccountStore: PasskeyAccountStore {
-    func accounts() -> [PasskeyAccount] {
-        []
-    }
-
-    func save(_ account: PasskeyAccount) throws {
-        throw KeychainSoftwareKeyStore.Failure.status(errSecInteractionNotAllowed)
-    }
-
-    func removeAccount(credentialID: Data) {}
 }

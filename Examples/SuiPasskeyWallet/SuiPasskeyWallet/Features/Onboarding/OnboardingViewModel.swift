@@ -12,15 +12,21 @@ final class OnboardingViewModel {
 
     let usesSoftwareAuthenticator: Bool
 
-    private let registrar: PasskeyRegistrar
-    private let recoverer: PasskeyAccountRecoverer
-    private let onAccount: @MainActor (PasskeyAccount) -> Void
+    private let registrar: any PasskeyAccountRegistering
+    private let recoverer: any PasskeyAccountRecovering
 
-    init(dependencies: WalletDependencies, onAccount: @escaping @MainActor (PasskeyAccount) -> Void) {
-        registrar = PasskeyRegistrar(authenticator: dependencies.authenticator, store: dependencies.store)
-        recoverer = PasskeyAccountRecoverer(authenticator: dependencies.authenticator, store: dependencies.store)
-        usesSoftwareAuthenticator = dependencies.usesSoftwareAuthenticator
-        self.onAccount = onAccount
+    @ObservationIgnored private weak var coordinator: (any OnboardingRoutable)?
+
+    init(
+        registrar: any PasskeyAccountRegistering,
+        recoverer: any PasskeyAccountRecovering,
+        usesSoftwareAuthenticator: Bool,
+        coordinator: any OnboardingRoutable
+    ) {
+        self.registrar = registrar
+        self.recoverer = recoverer
+        self.usesSoftwareAuthenticator = usesSoftwareAuthenticator
+        self.coordinator = coordinator
     }
 
     var canSubmit: Bool {
@@ -48,7 +54,8 @@ final class OnboardingViewModel {
         isWorking = true
         defer { isWorking = false }
         do {
-            onAccount(try await operation())
+            let account = try await operation()
+            coordinator?.openWallet(for: account)
         } catch {
             errorMessage = ErrorMessage.text(for: error)
         }

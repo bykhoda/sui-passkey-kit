@@ -14,12 +14,12 @@ struct SUIAmount: Hashable, Sendable {
     /// Parses digits with an optional `.` or `,` and up to nine fraction digits, such as `1.5` or `,25`.
     init?(_ text: String) {
         let parts = text.trimmingCharacters(in: .whitespaces)
-            .replacingOccurrences(of: ",", with: ".")
+            .replacing(",", with: ".")
             .split(separator: ".", omittingEmptySubsequences: false)
         guard
             parts.count <= 2,
             let whole = parts.first,
-            parts.allSatisfy({ $0.allSatisfy(\.isASCIIDigit) })
+            parts.allSatisfy({ $0.allSatisfy(Self.isASCIIDigit) })
         else {
             return nil
         }
@@ -65,10 +65,8 @@ struct SUIAmount: Hashable, Sendable {
         }
         return trimmedFraction.isEmpty ? "\(whole) SUI" : "\(whole).\(trimmedFraction) SUI"
     }
-}
 
-private extension Character {
-    var isASCIIDigit: Bool {
-        ("0"..."9").contains(self)
+    private static func isASCIIDigit(_ character: Character) -> Bool {
+        ("0"..."9").contains(character)
     }
 }

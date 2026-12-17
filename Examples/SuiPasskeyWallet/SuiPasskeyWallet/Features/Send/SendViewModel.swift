@@ -14,12 +14,13 @@ final class SendViewModel {
 
     private let sender: any SUITransferring
     private let explorer: SuiExplorer
-    private let onSent: @MainActor () async -> Void
 
-    init(sender: any SUITransferring, explorer: SuiExplorer, onSent: @escaping @MainActor () async -> Void) {
+    @ObservationIgnored private weak var coordinator: (any SendRoutable)?
+
+    init(sender: any SUITransferring, explorer: SuiExplorer, coordinator: any SendRoutable) {
         self.sender = sender
         self.explorer = explorer
-        self.onSent = onSent
+        self.coordinator = coordinator
     }
 
     var recipientAddress: SuiAddress? {
@@ -50,7 +51,13 @@ final class SendViewModel {
         }
         isSending = false
         if effects != nil {
-            await onSent()
+            await coordinator?.didSend()
         }
     }
+
+    func close() {
+        coordinator?.closeSend()
+    }
 }
+
+extension SendViewModel: Identifiable {}

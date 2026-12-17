@@ -24,8 +24,11 @@ Tap **Forget account on this device**, enter the same name and tap **Recover acc
 
 | Folder | Contents |
 | --- | --- |
-| `App` | Composition root, configuration and the root state |
+| `App` | Composition root, configuration, `AppCoordinator` and the `ModuleFactory` that builds each screen |
 | `Authentication` | `SoftwarePasskeyAuthenticator` and its key store |
-| `Features` | Onboarding, wallet and send screens with their view models |
+| `Features` | One folder per screen: its view, view model and `Routable` protocol, plus `WalletCoordinator` for the wallet flow |
 | `Network` | Devnet faucet and Suiscan links |
+| `Services` | The protocols view models depend on, and the package types that conform to them |
 | `Shared` | Amount parsing and error messages |
+
+A view model asks its coordinator to navigate through the screen's `Routable` protocol and holds it weakly. Coordinators own the view models and decide what is on screen, and view models reach the network and the Keychain only through `Services` protocols, so the tests replace both.

@@ -5,20 +5,23 @@ import Testing
 @MainActor
 @Suite("Wallet view model")
 struct WalletViewModelTests {
+    private let routes = WalletRoutableSpy()
+
     private func makeViewModel(
         account: PasskeyAccount,
         coins: any SuiCoinReading,
-        faucet: DevnetFundingSpy = DevnetFundingSpy()
+        faucet: DevnetFundingSpy = DevnetFundingSpy(),
+        store: any PasskeyAccountStore = InMemoryAccountStore()
     ) -> WalletViewModel {
         WalletViewModel(
             account: account,
             coins: coins,
             faucet: faucet,
-            sender: SUITransferSpy(result: .success(WalletFixtures.effects())),
-            explorer: SuiExplorer(network: "devnet"),
+            store: store,
+            explorer: WalletFixtures.explorer,
             usesSoftwareAuthenticator: true,
             sleep: { _ in },
-            onForget: {}
+            coordinator: routes
         )
     }
 
@@ -81,6 +84,40 @@ struct WalletViewModelTests {
 
         #expect(viewModel.balance == nil)
         #expect(viewModel.errorMessage == BalanceOverflow().errorDescription)
+    }
+
+    @Test("Sending opens the send screen through the coordinator")
+    func openSend() async throws {
+        let viewModel = makeViewModel(account: try await WalletFixtures.account(), coins: SuiCoinReaderStub(balances: [1]))
+
+        viewModel.openSend()
+
+        #expect(routes.openSendCount == 1)
+    }
+
+    @Test("Forgetting removes the account from this device and closes the wallet")
+    func forget() async throws {
+        let account = try await WalletFixtures.account()
+        let store = InMemoryAccountStore()
+        await store.save(account)
+        let viewModel = makeViewModel(account: account, coins: SuiCoinReaderStub(balances: [0]), store: store)
+
+        await viewModel.forget()
+
+        #expect(await store.accounts().isEmpty)
+        #expect(routes.closeWalletCount == 1)
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test("Keeps the wallet open and shows why when the account cannot be removed")
+    func forgetFails() async throws {
+        let account = try await WalletFixtures.account()
+        let viewModel = makeViewModel(account: account, coins: SuiCoinReaderStub(balances: [0]), store: FailingAccountStore())
+
+        await viewModel.forget()
+
+        #expect(routes.closeWalletCount == 0)
+        #expect(viewModel.errorMessage == ErrorMessage.text(for: FailingAccountStore.Failure()))
     }
 }
 

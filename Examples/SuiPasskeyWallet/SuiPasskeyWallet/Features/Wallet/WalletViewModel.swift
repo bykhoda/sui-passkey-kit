@@ -18,44 +18,30 @@ final class WalletViewModel {
 
     private let coins: any SuiCoinReading
     private let faucet: any DevnetFunding
-    private let sender: any SUITransferring
+    private let store: any PasskeyAccountStore
     private let explorer: SuiExplorer
     private let sleep: @Sendable (Duration) async throws -> Void
-    private let onForget: @MainActor () async -> Void
+
+    @ObservationIgnored private weak var coordinator: (any WalletRoutable)?
 
     init(
         account: PasskeyAccount,
         coins: any SuiCoinReading,
         faucet: any DevnetFunding,
-        sender: any SUITransferring,
+        store: any PasskeyAccountStore,
         explorer: SuiExplorer,
         usesSoftwareAuthenticator: Bool,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        onForget: @escaping @MainActor () async -> Void
+        coordinator: any WalletRoutable
     ) {
         self.account = account
         self.coins = coins
         self.faucet = faucet
-        self.sender = sender
+        self.store = store
         self.explorer = explorer
         self.usesSoftwareAuthenticator = usesSoftwareAuthenticator
         self.sleep = sleep
-        self.onForget = onForget
-    }
-
-    convenience init(account: PasskeyAccount, dependencies: WalletDependencies, onForget: @escaping @MainActor () async -> Void) {
-        self.init(
-            account: account,
-            coins: dependencies.client,
-            faucet: dependencies.faucet,
-            sender: PasskeyTransactionSender(
-                signer: PasskeySigner(account: account, authenticator: dependencies.authenticator),
-                client: dependencies.client
-            ),
-            explorer: dependencies.explorer,
-            usesSoftwareAuthenticator: dependencies.usesSoftwareAuthenticator,
-            onForget: onForget
-        )
+        self.coordinator = coordinator
     }
 
     var accountURL: URL? {
@@ -98,13 +84,16 @@ final class WalletViewModel {
         }
     }
 
-    func forget() async {
-        await onForget()
+    func openSend() {
+        coordinator?.openSend()
     }
 
-    func makeSendViewModel() -> SendViewModel {
-        SendViewModel(sender: sender, explorer: explorer) { [weak self] in
-            await self?.refresh()
+    func forget() async {
+        do {
+            try await store.removeAccount(credentialID: account.credentialID)
+            coordinator?.closeWallet()
+        } catch {
+            errorMessage = ErrorMessage.text(for: error)
         }
     }
 
@@ -114,11 +103,5 @@ final class WalletViewModel {
             throw BalanceOverflow()
         }
         return total
-    }
-}
-
-struct BalanceOverflow: LocalizedError {
-    var errorDescription: String? {
-        "The node reported coin balances whose sum does not fit in 64 bits."
     }
 }
