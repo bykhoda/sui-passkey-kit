@@ -82,25 +82,4 @@ struct DevnetHybridAccountTests {
         return try await ledger.coins(of: owner) { $0.count == 2 }.map(\.balance).reduce(0, +)
     }
 }
-
-@available(iOS 26, macOS 26, visionOS 26, *)
-private struct HybridKeys {
-    let client = SuiGraphQLClient(network: .devnet)
-    let passkey: PasskeySigner
-    let device: SoftwareMLDSA65Signer
-    let backup: SoftwareMLDSA65Signer
-    let account: HybridAccount
-
-    init() throws {
-        let authenticator = try SoftwarePasskeyAuthenticatorFake()
-        passkey = PasskeySigner(account: authenticator.account(userName: "devnet"), authenticator: authenticator)
-        device = try SoftwareMLDSA65Signer()
-        backup = try SoftwareMLDSA65Signer()
-        account = try HybridAccount(
-            passkeyPublicKey: authenticator.publicKey,
-            devicePublicKey: device.publicKey,
-            backupPublicKey: backup.publicKey
-        )
-    }
-}
 #endif

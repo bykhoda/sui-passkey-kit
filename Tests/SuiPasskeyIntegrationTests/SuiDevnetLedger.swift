@@ -5,6 +5,12 @@ import Testing
 struct SuiDevnetLedger: Sendable {
     struct CoinsDidNotSettle: Error {
         let owner: SuiAddress
+        let coins: [SuiCoin]
+    }
+
+    struct AliasesDidNotSettle: Error {
+        let owner: SuiAddress
+        let aliases: [SuiAddress]
     }
 
     private static let pollAttempts = 20
@@ -21,13 +27,34 @@ struct SuiDevnetLedger: Sendable {
     }
 
     func coins(of owner: SuiAddress, until isSettled: ([SuiCoin]) -> Bool) async throws -> [SuiCoin] {
-        for _ in 0..<Self.pollAttempts {
-            let coins = try await client.suiCoins(owner: owner)
-            if isSettled(coins) {
-                return coins
-            }
-            try await Task.sleep(for: .seconds(1))
+        let coins = try await poll(until: isSettled) {
+            try await client.suiCoins(owner: owner)
         }
-        throw CoinsDidNotSettle(owner: owner)
+        guard isSettled(coins) else {
+            throw CoinsDidNotSettle(owner: owner, coins: coins)
+        }
+        return coins
+    }
+
+    func aliases(of owner: SuiAddress, until isSettled: ([SuiAddress]) -> Bool) async throws -> [SuiAddress] {
+        let aliases = try await poll(until: isSettled) {
+            try await client.addressAliases(of: owner).aliases
+        }
+        guard isSettled(aliases) else {
+            throw AliasesDidNotSettle(owner: owner, aliases: aliases)
+        }
+        return aliases
+    }
+
+    private func poll<Value>(
+        until isSettled: (Value) -> Bool,
+        read: () async throws -> Value
+    ) async throws -> Value {
+        var value = try await read()
+        for _ in 1..<Self.pollAttempts where !isSettled(value) {
+            try await Task.sleep(for: .seconds(1))
+            value = try await read()
+        }
+        return value
     }
 }
