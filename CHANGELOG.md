@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.3.0...0.4.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** `PasskeyError` has four new cases: `malformedMLDSA65Signature`, `invalidMultiSigPublicKey`, `malformedMultiSigSignature` and `insufficientSignatureWeight`. A `switch` over it without a `default` case has to handle them.
+
+### Features
+
+* **core:** verify ML-DSA-65 signatures and hybrid multisig accounts ([#10](https://github.com/bykhoda/sui-passkey-kit/issues/10)) ([ad9f6ac](https://github.com/bykhoda/sui-passkey-kit/commit/ad9f6acd2acb64043b8b6955cecac4d3cc228d8f))
+* move every SUI coin to another address, with own gas or a sponsor ([#13](https://github.com/bykhoda/sui-passkey-kit/issues/13)) ([b5abe6e](https://github.com/bykhoda/sui-passkey-kit/commit/b5abe6e36751e11fe13a65d9337310cbe9a7c073))
+* send transactions from hybrid passkey and ML-DSA-65 accounts ([#12](https://github.com/bykhoda/sui-passkey-kit/issues/12)) ([c948d7d](https://github.com/bykhoda/sui-passkey-kit/commit/c948d7d6abff93c94462bc46f9220d92ab3f85e0))
+* sign with ML-DSA-65 keys in software or the Secure Enclave ([#11](https://github.com/bykhoda/sui-passkey-kit/issues/11)) ([26ecc91](https://github.com/bykhoda/sui-passkey-kit/commit/26ecc914f85d30c66b00d8a4b7415a953568889e))
+
+
+### Documentation
+
+* correct the quantum section now that Sui accepts ML-DSA-65 ([#9](https://github.com/bykhoda/sui-passkey-kit/issues/9)) ([3559074](https://github.com/bykhoda/sui-passkey-kit/commit/3559074c6d4669e1652c357c057d96af5810b3f1))
+* describe hybrid accounts and how to move funds to them ([#16](https://github.com/bykhoda/sui-passkey-kit/issues/16)) ([94ae953](https://github.com/bykhoda/sui-passkey-kit/commit/94ae953f50cfdc57151eaf1f966bbbb20fe6ed28))
+
 ## [0.3.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.2.0...0.3.0) (2026-12-16)
 
 
