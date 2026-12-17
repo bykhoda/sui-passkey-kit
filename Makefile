@@ -39,6 +39,8 @@ devnet:
 		|| { echo "Some devnet tests were skipped" >&2; exit 1; }
 	@test "$$(xmllint --xpath 'count(//testcase[contains(@classname, ".DevnetHybridAccountTests")])' $(DEVNET_TESTING_REPORT))" -gt 0 \
 		|| { echo "The hybrid account devnet tests did not run" >&2; exit 1; }
+	@test "$$(xmllint --xpath 'count(//testcase[contains(@classname, ".DevnetAccountUpgradeTests")])' $(DEVNET_TESTING_REPORT))" -gt 0 \
+		|| { echo "The account upgrade devnet tests did not run" >&2; exit 1; }
 
 docs:
 	xcodebuild docbuild \

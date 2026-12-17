@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   transfer:
-    name: Passkey and hybrid transfers on devnet
+    name: Passkey and hybrid accounts on devnet
     runs-on: macos-26
     timeout-minutes: 20
     steps:
