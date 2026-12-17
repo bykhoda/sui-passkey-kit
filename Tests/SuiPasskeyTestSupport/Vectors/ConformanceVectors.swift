@@ -19,6 +19,8 @@ public struct ConformanceVectors: Decodable, Sendable {
     public let multiSigs: [MultiSigVector]
     public let transferAll: [TransferAllVector]
     public let sponsoredTransfersAll: [SponsoredTransferVector]
+    public let addressAliases: AddressAliasVectors
+    public let moveCalls: [MoveCallVector]
     public let blake2b: [Blake2bVector]
     public let uleb128: [ULEB128Vector]
 

@@ -6,6 +6,8 @@ public struct SuiAddress: Hashable, Sendable, CustomStringConvertible {
     /// The length of an address in bytes.
     public static let length = 32
 
+    static let suiFramework = SuiAddress(systemAddress: 0x2)
+
     /// The address bytes: BLAKE2b-256 of the signature scheme flag followed by the public key.
     public let rawValue: Data
 
@@ -30,7 +32,15 @@ public struct SuiAddress: Hashable, Sendable, CustomStringConvertible {
     }
 
     init(scheme: SignatureScheme, publicKey: Data) {
-        rawValue = Blake2b.hash(Data([scheme.rawValue]) + publicKey, outputLength: Self.length)
+        self.init(hashing: Data([scheme.rawValue]) + publicKey)
+    }
+
+    init(hashing preimage: Data) {
+        rawValue = Blake2b.hash(preimage, outputLength: Self.length)
+    }
+
+    init(systemAddress: UInt8) {
+        rawValue = Data(count: Self.length - 1) + [systemAddress]
     }
 
     /// The canonical `0x`-prefixed hexadecimal form.

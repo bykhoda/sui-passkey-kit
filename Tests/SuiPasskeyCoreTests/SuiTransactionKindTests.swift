@@ -51,6 +51,28 @@ struct SuiTransactionKindTests {
         #expect(vector.transactionData.dropFirst().starts(with: kind.bcsRepresentation))
     }
 
+    @Test(
+        "Serializes address alias calls like the TS SDK",
+        .tags(.conformance),
+        arguments: ConformanceVectors.shared.addressAliases.calls
+    )
+    func serializesAddressAliasCallLikeTypeScript(vector: AddressAliasCallVector) throws {
+        let shared = try #require(vector.sharedObject.reference)
+        let kind: SuiTransactionKind
+        switch try #require(AddressAliasModule.Function(rawValue: vector.function)) {
+        case .enable:
+            #expect(shared.objectID == AddressAliasModule.stateObjectID)
+            #expect(vector.alias == nil)
+            kind = .enableAddressAliases(stateInitialSharedVersion: shared.initialSharedVersion)
+        case .add:
+            kind = .addAddressAlias(try #require(vector.alias.flatMap(SuiAddress.init)), to: shared)
+        case .remove:
+            kind = .removeAddressAlias(try #require(vector.alias.flatMap(SuiAddress.init)), from: shared)
+        }
+
+        #expect(kind.bcsRepresentation == vector.transactionKind)
+    }
+
     @Test("Keeps bytes from another builder as they are")
     func wrapsForeignBytes() {
         let bytes = Data([0x00, 0x01, 0x02])
