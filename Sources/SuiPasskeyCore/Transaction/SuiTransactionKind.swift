@@ -84,6 +84,61 @@ public struct SuiTransactionKind: Hashable, Sendable {
         )
     }
 
+    package static func enableAddressAliases(stateInitialSharedVersion: UInt64) -> SuiTransactionKind {
+        let state = SuiSharedObjectReference(
+            objectID: AddressAliasModule.stateObjectID,
+            initialSharedVersion: stateInitialSharedVersion
+        )
+        return addressAliasCall(
+            .enable,
+            inputs: [.sharedObject(state, isMutable: true)]
+        )
+    }
+
+    package static func addAddressAlias(
+        _ alias: SuiAddress,
+        to aliases: SuiSharedObjectReference
+    ) -> SuiTransactionKind {
+        addressAliasCall(
+            .add,
+            inputs: [
+                .sharedObject(aliases, isMutable: true),
+                .pure(alias.rawValue),
+            ]
+        )
+    }
+
+    package static func removeAddressAlias(
+        _ alias: SuiAddress,
+        from aliases: SuiSharedObjectReference
+    ) -> SuiTransactionKind {
+        addressAliasCall(
+            .remove,
+            inputs: [
+                .sharedObject(aliases, isMutable: true),
+                .pure(alias.rawValue),
+            ]
+        )
+    }
+
+    private static func addressAliasCall(
+        _ function: AddressAliasModule.Function,
+        inputs: [ProgrammableTransaction.Input]
+    ) -> SuiTransactionKind {
+        let call = ProgrammableTransaction.MoveCall(
+            packageID: .suiFramework,
+            module: AddressAliasModule.name,
+            function: function.rawValue,
+            arguments: inputs.indices.map { .input(UInt16($0)) }
+        )
+        return SuiTransactionKind(
+            ProgrammableTransaction(
+                inputs: inputs,
+                commands: [.moveCall(call)]
+            )
+        )
+    }
+
     private static func encoded(_ amount: UInt64) -> Data {
         var encoder = BCSEncoder()
         encoder.encode(uint64: amount)

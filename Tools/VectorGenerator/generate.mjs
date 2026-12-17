@@ -5,7 +5,9 @@ import { messageWithIntent, toSerializedSignature } from '@mysten/sui/cryptograp
 import { MLDSA65Keypair, MLDSA65PublicKey } from '@mysten/sui/keypairs/mldsa65';
 import { PasskeyKeypair, PasskeyPublicKey, findCommonPublicKey } from '@mysten/sui/keypairs/passkey';
 import { MultiSigPublicKey } from '@mysten/sui/multisig';
+import { bcs as suiBcs } from '@mysten/sui/bcs';
 import { Transaction } from '@mysten/sui/transactions';
+import { deriveObjectID, normalizeSuiAddress } from '@mysten/sui/utils';
 import { p256 } from '@noble/curves/nist.js';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { blake2b } from '@noble/hashes/blake2.js';
@@ -362,6 +364,76 @@ const transferAll = [
   }),
 ];
 
+const transactionKind = (build) => {
+  const transaction = new Transaction();
+  build(transaction);
+  const { inputs, commands } = transaction.getData();
+  return hex(suiBcs.TransactionKind.serialize({ ProgrammableTransaction: { inputs, commands } }).toBytes());
+};
+
+const ADDRESS_ALIAS_STATE_ID = normalizeSuiAddress('0xa');
+const aliasesObjectID = (owner) => deriveObjectID(ADDRESS_ALIAS_STATE_ID, '0x2::address_alias::AliasKey', suiBcs.Address.serialize(owner).toBytes());
+const passkeyAddress = new PasskeyPublicKey(compressed).toSuiAddress();
+const hybridAddress = multiSigs[0].suiAddress;
+
+const aliasesObjectCase = (name, owner) => ({ name, owner, objectId: aliasesObjectID(owner) });
+
+const aliasCallCase = (name, { function: fn, sharedObject, alias }) => ({
+  name,
+  function: fn,
+  sharedObject,
+  alias,
+  transactionKind: transactionKind((transaction) => {
+    const shared = transaction.sharedObjectRef({ ...sharedObject, mutable: true });
+    const args = alias === undefined ? [shared] : [shared, transaction.pure.address(alias)];
+    transaction.moveCall({ target: `0x2::address_alias::${fn}`, arguments: args });
+  }),
+});
+
+const passkeyAliases = { objectId: aliasesObjectID(passkeyAddress), initialSharedVersion: '4242' };
+
+const addressAliases = {
+  stateObjectId: ADDRESS_ALIAS_STATE_ID,
+  objects: [
+    aliasesObjectCase('passkey', passkeyAddress),
+    aliasesObjectCase('hybrid', hybridAddress),
+    aliasesObjectCase('devnetPasskey', '0xea02d03818dce738b7080e9742ae6b97979c3be647fef6e36cee25827d351910'),
+  ],
+  calls: [
+    aliasCallCase('enableOnMainnet', { function: 'enable', sharedObject: { objectId: ADDRESS_ALIAS_STATE_ID, initialSharedVersion: '830599660' } }),
+    aliasCallCase('enableAtHighestVersion', { function: 'enable', sharedObject: { objectId: ADDRESS_ALIAS_STATE_ID, initialSharedVersion: '18446744073709551615' } }),
+    aliasCallCase('addHybrid', { function: 'add', sharedObject: passkeyAliases, alias: hybridAddress }),
+    aliasCallCase('removePasskey', { function: 'remove', sharedObject: passkeyAliases, alias: passkeyAddress }),
+  ],
+};
+
+const moveCallCase = (name, { packageId, module, function: fn, sharedObject = null, argumentIndices = [] }) => ({
+  name,
+  package: normalizeSuiAddress(packageId),
+  module,
+  function: fn,
+  sharedObject,
+  arguments: argumentIndices,
+  transactionKind: hex(suiBcs.TransactionKind.serialize({
+    ProgrammableTransaction: {
+      inputs: sharedObject === null ? [] : [{ Object: { SharedObject: sharedObject } }],
+      commands: [{ MoveCall: { package: packageId, module, function: fn, typeArguments: [], arguments: argumentIndices.map((index) => ({ Input: index })) } }],
+    },
+  }).toBytes()),
+});
+
+const moveCalls = [
+  moveCallCase('noArguments', { packageId: '0x2', module: 'bag', function: 'new' }),
+  moveCallCase('immutableSharedObject', {
+    packageId: '0x2',
+    module: 'clock',
+    function: 'timestamp_ms',
+    sharedObject: { objectId: normalizeSuiAddress('0x6'), initialSharedVersion: '1', mutable: false },
+    argumentIndices: [0],
+  }),
+  moveCallCase('highestInputIndex', { packageId: '0x2', module: 'bag', function: 'new', argumentIndices: [65535] }),
+];
+
 const vectors = {
   generator: '@mysten/sui 3.1.2',
   relyingPartyID: RELYING_PARTY_ID,
@@ -389,6 +461,8 @@ const vectors = {
   multiSigs,
   transferAll,
   sponsoredTransfersAll,
+  addressAliases,
+  moveCalls,
   blake2b: [
     ...blake2bInputs.map((input) => ({ input: hex(utf8ToBytes(input)), outputLength: 32, digest: hex(blake2b(utf8ToBytes(input), { dkLen: 32 })) })),
     { input: hex(longInput), outputLength: 32, digest: hex(blake2b(longInput, { dkLen: 32 })) },
