@@ -65,6 +65,56 @@ struct HybridTransactionSenderTests {
     }
 
     @available(iOS 26, macOS 26, visionOS 26, *)
+    @Test("Sends SUI from an account whose alias set holds the hybrid account")
+    func transfersFromAliasedAccount() async throws {
+        let fixture = try HybridAccountFixture()
+        let account = SuiAddress.filled(with: 0xA1)
+        let coins = [SuiCoin.filled(with: 0x01, balance: 9_000_000_000)]
+        let client = SuiTransactionClientStub(coins: coins)
+        let signer = try HybridSigner(account: fixture.account, members: fixture.members(.passkeyAndDevice))
+        let sender = PasskeyTransactionSender(
+            signer: signer,
+            account: account,
+            client: client
+        )
+
+        _ = try await sender.transferSUI(amount: Self.amount, to: Self.recipient)
+
+        let execution = try #require(await client.executions.first)
+        let budget = SuiTransactionClientStub.gasUsed.gasBudget(gasPrice: 1000)
+        let gasData = SuiGasData(payment: [coins[0].reference], owner: account, price: 1000, budget: budget)
+        let expected = SuiTransactionData.transferSUI(amount: Self.amount, to: Self.recipient, sender: account, gasData: gasData)
+        let signature = try SuiMultiSigSignature(serializedRepresentation: try #require(execution.signatures.first))
+        #expect(await client.coinOwners == [account])
+        #expect(execution.transaction == expected)
+        #expect(signature.isValid(for: .transaction(expected.bcsRepresentation), signer: fixture.account.address))
+    }
+
+    @available(iOS 26, macOS 26, visionOS 26, *)
+    @Test("Asks the sponsor to pay gas for the aliased account, not the hybrid address")
+    func sponsorsAliasedAccount() async throws {
+        let fixture = try HybridAccountFixture()
+        let account = SuiAddress.filled(with: 0xA1)
+        let client = SuiTransactionClientStub(coins: [SuiCoin.filled(with: 0x01, balance: 3_000_000_000)])
+        let sponsor = SuiTransactionSponsorStub()
+        let signer = try HybridSigner(account: fixture.account, members: fixture.members(.passkeyAndDevice))
+        let sender = PasskeyTransactionSender(
+            signer: signer,
+            account: account,
+            client: client
+        )
+
+        _ = try await sender.transferSUI(amount: Self.amount, to: Self.recipient, sponsor: sponsor)
+
+        let request = try #require(await sponsor.requests.first)
+        let execution = try #require(await sponsor.executions.first)
+        let signature = try SuiMultiSigSignature(serializedRepresentation: execution.senderSignature)
+        #expect(request.sender == account)
+        #expect(execution.transaction.gasData(ifRunning: request.kind, for: account) != nil)
+        #expect(signature.isValid(for: .transaction(execution.transaction.bcsRepresentation), signer: fixture.account.address))
+    }
+
+    @available(iOS 26, macOS 26, visionOS 26, *)
     @Test("Asks no key to sign a transaction that fails in simulation", .tags(.security))
     func stopsOnFailedSimulation() async throws {
         let fixture = try HybridAccountFixture()

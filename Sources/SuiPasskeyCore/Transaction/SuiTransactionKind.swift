@@ -108,15 +108,18 @@ public struct SuiTransactionKind: Hashable, Sendable {
         )
     }
 
-    package static func removeAddressAlias(
-        _ alias: SuiAddress,
-        from aliases: SuiSharedObjectReference
+    package static func replaceAddressAliases(
+        with addresses: [SuiAddress],
+        in aliases: SuiSharedObjectReference
     ) -> SuiTransactionKind {
-        addressAliasCall(
-            .remove,
+        var encoder = BCSEncoder()
+        encoder.encode(uleb128: addresses.count)
+        addresses.forEach { encoder.encode(rawBytes: $0.rawValue) }
+        return addressAliasCall(
+            .replaceAll,
             inputs: [
                 .sharedObject(aliases, isMutable: true),
-                .pure(alias.rawValue),
+                .pure(encoder.data),
             ]
         )
     }

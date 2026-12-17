@@ -21,3 +21,7 @@ struct ExecutionVariables: Encodable, Sendable {
     let transaction: String
     let signatures: [String]
 }
+
+struct ObjectVariables: Encodable, Sendable {
+    let address: String
+}

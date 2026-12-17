@@ -11,25 +11,33 @@ actor SuiTransactionClientStub: SuiTransactionClient {
 
     private(set) var simulatedTransactions: [SuiTransactionData] = []
     private(set) var executions: [(transaction: SuiTransactionData, signatures: [Data])] = []
+    private(set) var aliasReadCount = 0
+    private(set) var coinOwners: [SuiAddress] = []
 
     private let gasPrice: UInt64
     private let coins: [SuiCoin]
     private let gasUsed: SuiGasCostSummary
     private let simulationStatus: SuiTransactionEffects.Status
     private let execution: Execution
+    private let aliasStateVersion: UInt64
+    private var aliasReads: [SuiAddressAliases]
 
     init(
         gasPrice: UInt64 = 1000,
         coins: [SuiCoin],
         gasUsed: SuiGasCostSummary = SuiTransactionClientStub.gasUsed,
         simulationStatus: SuiTransactionEffects.Status = .success,
-        execution: Execution = .matchingDigest(.success)
+        execution: Execution = .matchingDigest(.success),
+        aliasReads: [SuiAddressAliases] = [],
+        aliasStateVersion: UInt64 = 1
     ) {
         self.gasPrice = gasPrice
         self.coins = coins
         self.gasUsed = gasUsed
         self.simulationStatus = simulationStatus
         self.execution = execution
+        self.aliasReads = aliasReads
+        self.aliasStateVersion = aliasStateVersion
     }
 
     func referenceGasPrice() -> UInt64 {
@@ -37,7 +45,8 @@ actor SuiTransactionClientStub: SuiTransactionClient {
     }
 
     func suiCoins(owner: SuiAddress) -> [SuiCoin] {
-        coins
+        coinOwners.append(owner)
+        return coins
     }
 
     func simulate(_ transaction: SuiTransactionData) -> SuiTransactionEffects {
@@ -53,5 +62,20 @@ actor SuiTransactionClientStub: SuiTransactionClient {
         case .effects(let effects):
             return effects
         }
+    }
+
+    func addressAliases(of address: SuiAddress) throws -> SuiAddressAliases {
+        aliasReadCount += 1
+        guard let aliases = aliasReads.first else {
+            throw URLError(.resourceUnavailable)
+        }
+        if aliasReads.count > 1 {
+            aliasReads.removeFirst()
+        }
+        return aliases
+    }
+
+    func addressAliasStateVersion() -> UInt64 {
+        aliasStateVersion
     }
 }

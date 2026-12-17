@@ -31,6 +31,8 @@ Every ceremony is verified before its result is used: the relying party, user pr
 
 - ``HybridAccount``
 - ``HybridSigner``
+- ``PasskeyAccountUpgrader``
+- ``PasskeyAccountUpgradeError``
 - ``MLDSA65Signing``
 - ``SecureEnclaveMLDSA65Signer``
 - ``SoftwareMLDSA65Signer``
@@ -45,6 +47,7 @@ Every ceremony is verified before its result is used: the relying party, user pr
 - ``SuiGraphQLClient``
 - ``SuiNetwork``
 - ``SuiCoin``
+- ``SuiAddressAliases``
 - ``SuiTransactionEffects``
 - ``SuiGraphQLError``
 

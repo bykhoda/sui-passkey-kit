@@ -5,10 +5,15 @@ package enum AddressAliasModule {
     enum Function: String {
         case enable
         case add
-        case remove
+        case replaceAll = "replace_all"
     }
 
     package static let stateObjectID = SuiAddress(systemAddress: 0xa)
+    package static let aliasesType = MoveStructTag(
+        address: .suiFramework,
+        module: name,
+        name: "AddressAliases"
+    ).description
 
     static let name = "address_alias"
 

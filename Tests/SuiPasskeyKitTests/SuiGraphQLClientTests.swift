@@ -210,6 +210,82 @@ struct SuiGraphQLClientTests {
         }
     }
 
+    @Test("Reads an address that never enabled aliases as its only alias")
+    func readsDisabledAliases() async throws {
+        let owner = try #require(SuiAddress(Self.owner))
+        let transport = HTTPTransportStub(responses: [.json(#"{"data":{"object":null}}"#)])
+
+        let aliases = try await client(transport).addressAliases(of: owner)
+
+        let variables = try await transport.variables()
+        #expect(aliases.aliases == [owner])
+        #expect(!aliases.isEnabled)
+        #expect(variables.first?["address"] as? String == AddressAliasModule.aliasesObjectID(of: owner).description)
+    }
+
+    @Test("Reads the alias set of an address and the object that holds it")
+    func readsEnabledAliases() async throws {
+        let owner = try #require(SuiAddress(Self.owner))
+        let alias = Self.objectID("cd")
+        let transport = HTTPTransportStub(responses: [.json(Self.aliasesObject(aliases: [Self.owner, alias]))])
+
+        let aliases = try await client(transport).addressAliases(of: owner)
+
+        let object = SuiSharedObjectReference(objectID: AddressAliasModule.aliasesObjectID(of: owner), initialSharedVersion: 8)
+        #expect(aliases.aliases == [owner, try #require(SuiAddress(alias))])
+        #expect(aliases.isEnabled)
+        #expect(aliases.object == object)
+    }
+
+    @Test(
+        "Refuses an alias set that is not the address's own or not an alias set",
+        .tags(.security),
+        arguments: [
+            Self.aliasesObject(ownerAddress: Self.objectID("cd")),
+            Self.aliasesObject(ownerKind: "AddressOwner"),
+            Self.aliasesObject(type: "0x2::address_alias::AddressAliases"),
+            Self.aliasesObject(startVersion: "null"),
+            Self.aliasesObject(aliases: []),
+            Self.aliasesObject(aliases: ["0x2"]),
+            Self.aliasesObject(aliases: [Self.owner, Self.owner]),
+        ]
+    )
+    func rejectsForeignAliases(body: String) async throws {
+        let transport = HTTPTransportStub(responses: [.json(body)])
+
+        await #expect(throws: SuiGraphQLError.malformedResponse) {
+            try await client(transport).addressAliases(of: try #require(SuiAddress(Self.owner)))
+        }
+    }
+
+    @Test("Reads the initial shared version of the alias state")
+    func readsAliasStateVersion() async throws {
+        let body = #"{"data":{"object":{"owner":{"kind":"Shared","initialSharedVersion":830599660}}}}"#
+        let transport = HTTPTransportStub(responses: [.json(body)])
+
+        let version = try await client(transport).addressAliasStateVersion()
+
+        let variables = try await transport.variables()
+        #expect(version == 830_599_660)
+        #expect(variables.first?["address"] as? String == AddressAliasModule.stateObjectID.description)
+    }
+
+    @Test(
+        "Refuses an alias state that is missing or not shared",
+        arguments: [
+            #"{"data":{"object":null}}"#,
+            #"{"data":{"object":{"owner":{"kind":"Immutable"}}}}"#,
+            #"{"data":{"object":{"owner":{"kind":"Shared","initialSharedVersion":null}}}}"#,
+        ]
+    )
+    func rejectsUnsharedAliasState(body: String) async {
+        let transport = HTTPTransportStub(responses: [.json(body)])
+
+        await #expect(throws: SuiGraphQLError.malformedResponse) {
+            try await client(transport).addressAliasStateVersion()
+        }
+    }
+
     private func client(_ transport: HTTPTransportStub) -> SuiGraphQLClient {
         SuiGraphQLClient(endpoint: Self.endpoint, transport: transport)
     }
@@ -225,6 +301,21 @@ struct SuiGraphQLClientTests {
         return """
             {"data":{"address":{"objects":{"pageInfo":{"hasNextPage":\(hasNextPage),"endCursor":\(cursor)},\
             "nodes":[\(nodes.joined(separator: ","))]}}}}
+            """
+    }
+
+    private static func aliasesObject(
+        ownerKind: String = "ConsensusAddressOwner",
+        ownerAddress: String = owner,
+        startVersion: String = "8",
+        type: String = AddressAliasModule.aliasesType,
+        aliases: [String] = [owner]
+    ) -> String {
+        let contents = aliases.map { "\"\($0)\"" }.joined(separator: ",")
+        return """
+            {"data":{"object":{"owner":{"kind":"\(ownerKind)","startVersion":\(startVersion),\
+            "address":{"address":"\(ownerAddress)"}},"asMoveObject":{"contents":{"type":{"repr":"\(type)"},\
+            "json":{"id":"\(objectID("ee"))","aliases":{"contents":[\(contents)]}}}}}}}
             """
     }
 
