@@ -54,7 +54,7 @@ struct PasskeyAccountUpgraderTests {
     }
 
     @Test("Only replaces the alias set when the hybrid account is already an alias")
-    func onlyRemovesPasskey() async throws {
+    func onlyReplacesAliases() async throws {
         let client = Self.client(aliasReads: [Self.aliases([Self.account, Self.hybrid])])
         let signers = Self.signers()
 

@@ -78,6 +78,11 @@ enum WalletFixtures {
         SoftwarePasskeyAuthenticator(relyingPartyID: WalletConfiguration.softwareRelyingPartyID, keyStore: InMemorySoftwareKeyStore())
     }
 
+    @available(iOS 26, *)
+    static func hybridAccount(for account: PasskeyAccount) throws -> HybridAccount {
+        try HybridAccount(passkeyPublicKey: account.publicKey, devicePublicKey: SoftwareMLDSA65Signer().publicKey)
+    }
+
     static func account() async throws -> PasskeyAccount {
         try await PasskeyRegistrar(authenticator: authenticator(), store: InMemoryAccountStore()).register(userName: "alice")
     }

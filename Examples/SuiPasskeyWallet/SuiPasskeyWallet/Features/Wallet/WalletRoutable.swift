@@ -1,5 +1,8 @@
+import SuiPasskeyKit
+
 @MainActor
 protocol WalletRoutable: AnyObject {
-    func openSend()
+    func openSend(hybridAccount: HybridAccount?)
+    func openUpgrade()
     func closeWallet()
 }

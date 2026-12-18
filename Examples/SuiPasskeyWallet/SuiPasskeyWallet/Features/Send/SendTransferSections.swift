@@ -12,7 +12,7 @@ struct SendTransferSections: View {
             TextField("Amount in SUI", text: $viewModel.amount)
                 .keyboardType(.decimalPad)
         } footer: {
-            Text("The passkey is asked to sign only after the network simulates the transfer.")
+            Text("Nothing is signed until the network simulates the transfer.")
         }
         Section {
             Button(action: send) {

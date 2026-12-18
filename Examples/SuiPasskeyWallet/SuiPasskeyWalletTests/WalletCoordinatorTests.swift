@@ -21,7 +21,7 @@ struct WalletCoordinatorTests {
         let coordinator = WalletCoordinator(account: try await WalletFixtures.account(), factory: ModuleFactoryStub()) {}
         coordinator.start()
 
-        coordinator.openSend()
+        coordinator.openSend(hybridAccount: nil)
         let opened = coordinator.sendViewModel != nil
         coordinator.closeSend()
 
@@ -39,6 +39,38 @@ struct WalletCoordinatorTests {
 
         #expect(coordinator.rootViewModel?.balance == SUIAmount(mist: 5))
         #expect(await factory.coins.requestCount == 1)
+    }
+
+    @available(iOS 26, *)
+    @Test("Sends with the hybrid account the wallet passes")
+    func hybridSend() async throws {
+        let account = try await WalletFixtures.account()
+        let hybridAccount = try WalletFixtures.hybridAccount(for: account)
+        let factory = ModuleFactoryStub()
+        let coordinator = WalletCoordinator(account: account, factory: factory) {}
+
+        coordinator.openSend(hybridAccount: hybridAccount)
+
+        #expect(factory.sendHybridAccounts == [hybridAccount])
+    }
+
+    @available(iOS 26, *)
+    @Test("Opens and closes the upgrade screen, and reads the account again after the upgrade")
+    func upgradeScreen() async throws {
+        let account = try await WalletFixtures.account()
+        let factory = ModuleFactoryStub(coins: SuiCoinReaderStub(balances: [5]))
+        let coordinator = WalletCoordinator(account: account, factory: factory) {}
+        coordinator.start()
+
+        coordinator.openUpgrade()
+        let opened = coordinator.upgradeViewModel != nil
+        await coordinator.didUpgrade()
+        coordinator.closeUpgrade()
+
+        #expect(opened)
+        #expect(coordinator.upgradeViewModel == nil)
+        #expect(coordinator.rootViewModel?.security == .passkey)
+        #expect(coordinator.rootViewModel?.balance == SUIAmount(mist: 5))
     }
 
     @Test("Closing the wallet hands control back to its parent")
