@@ -1,3 +1,4 @@
+import Security
 import SuiPasskeyKit
 @testable import SuiPasskeyWallet
 import Testing
@@ -50,5 +51,26 @@ struct ErrorMessageTests {
 
         let account = try #require(error?.account)
         #expect(ErrorMessage.text(for: try #require(error))?.contains(account.address.description) == true)
+    }
+
+    @Test("Upgrade errors say whether anything was signed")
+    func upgradeErrors() throws {
+        let other = try #require(WalletFixtures.recipient)
+        let otherAliases = ErrorMessage.text(for: PasskeyAccountUpgradeError.otherAliases([other]))
+        let outOfDate = ErrorMessage.text(for: PasskeyAccountUpgradeError.aliasesOutOfDate)
+
+        #expect(otherAliases?.hasPrefix("Nothing was signed") == true)
+        #expect(otherAliases?.contains(other.description) == true)
+        #expect(outOfDate?.contains("run the upgrade again") == true)
+        #expect(ErrorMessage.text(for: PasskeyAccountUpgradeError.alreadyUpgraded) != nil)
+    }
+
+    @Test("Explains Keychain failures of the hybrid account store instead of printing the case")
+    func hybridStoreErrors() {
+        let refused = ErrorMessage.text(for: KeychainHybridAccountStore.Failure.status(errSecInteractionNotAllowed))
+        let unreadable = ErrorMessage.text(for: KeychainHybridAccountStore.Failure.unexpectedItem)
+
+        #expect(refused?.contains("OSStatus \(errSecInteractionNotAllowed)") == true)
+        #expect(unreadable?.hasPrefix("The Keychain holds") == true)
     }
 }

@@ -7,6 +7,7 @@ struct WalletCoordinatorView: View {
         if let rootViewModel = coordinator.rootViewModel {
             WalletView(viewModel: rootViewModel)
                 .sheet(item: $coordinator.sendViewModel, content: SendView.init)
+                .sheet(item: $coordinator.upgradeViewModel, content: UpgradeView.init)
         }
     }
 }

@@ -10,6 +10,9 @@ enum ErrorMessage {
         if let error = error as? PasskeyTransactionError {
             return description(of: error)
         }
+        if let error = error as? PasskeyAccountUpgradeError {
+            return description(of: error)
+        }
         if let error = error as? PasskeyPersistenceError {
             return "The account \(error.account.address) was created but could not be saved: \(error.underlyingError)"
         }
@@ -21,6 +24,19 @@ enum ErrorMessage {
             return description
         }
         return String(describing: error)
+    }
+
+    private static func description(of error: PasskeyAccountUpgradeError) -> String {
+        switch error {
+        case .alreadyUpgraded:
+            "The account already signs with the passkey and the device key."
+        case let .otherAliases(addresses):
+            "Nothing was signed: \(addresses.map(\.description).joined(separator: ", ")) can also sign for the account, "
+                + "and the upgrade would leave them able to. If you never added them, someone else can move its funds."
+        case .aliasesOutOfDate:
+            "The network has not shown the last change yet. The passkey still signs for the account, "
+                + "so run the upgrade again in a moment."
+        }
     }
 
     private static func description(of error: PasskeyTransactionError) -> String {

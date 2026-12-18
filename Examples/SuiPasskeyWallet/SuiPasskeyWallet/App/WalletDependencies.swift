@@ -7,6 +7,7 @@ struct WalletDependencies: Sendable {
 
     let authenticator: any PasskeyAuthenticating
     let store: any PasskeyAccountStore
+    let hybridAccounts: any HybridAccountStoring
     let client: SuiGraphQLClient
     let faucet: any DevnetFunding
     let explorer: SuiExplorer
@@ -20,6 +21,7 @@ struct WalletDependencies: Sendable {
             WalletDependencies(
                 authenticator: PlatformPasskeyAuthenticator(relyingPartyID: relyingPartyID, presentationAnchor: keyWindow),
                 store: KeychainPasskeyAccountStore(),
+                hybridAccounts: KeychainHybridAccountStore(),
                 client: SuiGraphQLClient(network: .devnet),
                 faucet: DevnetFaucet(),
                 explorer: SuiExplorer(network: "devnet"),
@@ -32,6 +34,7 @@ struct WalletDependencies: Sendable {
                     keyStore: KeychainSoftwareKeyStore()
                 ),
                 store: KeychainPasskeyAccountStore(service: softwareAccountService, isSynchronizable: false),
+                hybridAccounts: KeychainHybridAccountStore(),
                 client: SuiGraphQLClient(network: .devnet),
                 faucet: DevnetFaucet(),
                 explorer: SuiExplorer(network: "devnet"),

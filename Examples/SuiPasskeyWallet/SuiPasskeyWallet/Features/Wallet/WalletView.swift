@@ -8,6 +8,7 @@ struct WalletView: View {
             List {
                 WalletAccountSection(viewModel: viewModel)
                 WalletBalanceSection(viewModel: viewModel)
+                WalletSecuritySection(viewModel: viewModel)
                 if viewModel.usesSoftwareAuthenticator {
                     SoftwareAuthenticatorNotice()
                 }

@@ -5,6 +5,7 @@ import SuiPasskeyKit
 @Observable
 final class WalletCoordinator {
     var sendViewModel: SendViewModel?
+    var upgradeViewModel: UpgradeViewModel?
 
     private(set) var rootViewModel: WalletViewModel?
 
@@ -24,8 +25,15 @@ final class WalletCoordinator {
 }
 
 extension WalletCoordinator: WalletRoutable {
-    func openSend() {
-        sendViewModel = factory.makeSendViewModel(account: account, coordinator: self)
+    func openSend(hybridAccount: HybridAccount?) {
+        sendViewModel = factory.makeSendViewModel(account: account, hybridAccount: hybridAccount, coordinator: self)
+    }
+
+    func openUpgrade() {
+        guard #available(iOS 26, *) else {
+            return
+        }
+        upgradeViewModel = factory.makeUpgradeViewModel(account: account, coordinator: self)
     }
 
     func closeWallet() {
@@ -35,10 +43,24 @@ extension WalletCoordinator: WalletRoutable {
 
 extension WalletCoordinator: SendRoutable {
     func didSend() async {
-        await rootViewModel?.refresh()
+        await rootViewModel?.refreshAfterTransfer()
     }
 
     func closeSend() {
         sendViewModel = nil
+    }
+}
+
+extension WalletCoordinator: UpgradeRoutable {
+    func didUpgrade() async {
+        await rootViewModel?.refreshAfterUpgrade()
+    }
+
+    func didFailUpgrade() async {
+        await rootViewModel?.refresh()
+    }
+
+    func closeUpgrade() {
+        upgradeViewModel = nil
     }
 }
