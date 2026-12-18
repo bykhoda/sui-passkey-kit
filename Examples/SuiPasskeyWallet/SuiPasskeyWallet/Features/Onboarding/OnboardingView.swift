@@ -1,11 +1,7 @@
 import SwiftUI
 
 struct OnboardingView: View {
-    @State private var viewModel: OnboardingViewModel
-
-    init(viewModel: OnboardingViewModel) {
-        _viewModel = State(initialValue: viewModel)
-    }
+    @Bindable var viewModel: OnboardingViewModel
 
     var body: some View {
         NavigationStack {
@@ -19,12 +15,8 @@ struct OnboardingView: View {
                     Text("The system shows this name for the passkey.")
                 }
                 Section {
-                    Button("Create account") {
-                        Task { await viewModel.createAccount() }
-                    }
-                    Button("Recover account") {
-                        Task { await viewModel.recoverAccount() }
-                    }
+                    Button("Create account", action: createAccount)
+                    Button("Recover account", action: recoverAccount)
                 } footer: {
                     Text("Recovery asks the passkey for two signatures and derives its public key from them.")
                 }
@@ -41,5 +33,13 @@ struct OnboardingView: View {
             .navigationTitle("Sui Wallet")
             .errorAlert($viewModel.errorMessage)
         }
+    }
+
+    private func createAccount() {
+        Task { await viewModel.createAccount() }
+    }
+
+    private func recoverAccount() {
+        Task { await viewModel.recoverAccount() }
     }
 }

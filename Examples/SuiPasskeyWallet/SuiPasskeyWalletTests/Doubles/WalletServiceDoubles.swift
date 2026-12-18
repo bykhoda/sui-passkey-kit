@@ -62,6 +62,7 @@ actor DevnetFundingSpy: DevnetFunding {
 }
 
 enum WalletFixtures {
+    static let explorer = SuiExplorer(network: "devnet")
     static let recipient = SuiAddress(rawValue: Data(repeating: 0xAB, count: SuiAddress.length))
     static let recipientText = "0x" + String(repeating: "ab", count: SuiAddress.length)
 
@@ -73,11 +74,11 @@ enum WalletFixtures {
         )
     }
 
+    static func authenticator() -> SoftwarePasskeyAuthenticator {
+        SoftwarePasskeyAuthenticator(relyingPartyID: WalletConfiguration.softwareRelyingPartyID, keyStore: InMemorySoftwareKeyStore())
+    }
+
     static func account() async throws -> PasskeyAccount {
-        let authenticator = SoftwarePasskeyAuthenticator(
-            relyingPartyID: WalletConfiguration.softwareRelyingPartyID,
-            keyStore: InMemorySoftwareKeyStore()
-        )
-        return try await PasskeyRegistrar(authenticator: authenticator, store: InMemoryAccountStore()).register(userName: "alice")
+        try await PasskeyRegistrar(authenticator: authenticator(), store: InMemoryAccountStore()).register(userName: "alice")
     }
 }
