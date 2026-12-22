@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.4.0...0.5.0) (2026-12-22)
+
+
+### Features
+
+* **core:** encode Move calls and shared object inputs ([#17](https://github.com/bykhoda/sui-passkey-kit/issues/17)) ([34214dc](https://github.com/bykhoda/sui-passkey-kit/commit/34214dcc8483275a2fcd20db56f826a9c0f2146b))
+* **example:** upgrade the wallet to a quantum-safe account ([#23](https://github.com/bykhoda/sui-passkey-kit/issues/23)) ([649dbc6](https://github.com/bykhoda/sui-passkey-kit/commit/649dbc61cc062f6393118959a05c868c801c9d05))
+* move a passkey account to a hybrid one without changing its address ([#19](https://github.com/bykhoda/sui-passkey-kit/issues/19)) ([a376e63](https://github.com/bykhoda/sui-passkey-kit/commit/a376e63d776429087acb51a713d7c02bee0f9a21))
+
+
+### Bug Fixes
+
+* **example:** ask for Face ID instead of the passcode ([#25](https://github.com/bykhoda/sui-passkey-kit/issues/25)) ([4d9e7c1](https://github.com/bykhoda/sui-passkey-kit/commit/4d9e7c185324529007a4b62b00b58721128d3316))
+
+
+### Refactoring
+
+* **example:** move the wallet to coordinators and routable screens ([#22](https://github.com/bykhoda/sui-passkey-kit/issues/22)) ([254f214](https://github.com/bykhoda/sui-passkey-kit/commit/254f21482f6448a29a2621128befcb9bbc90fdd7))
+
+
+### Documentation
+
+* rotate to a hybrid account in place with address aliases ([#21](https://github.com/bykhoda/sui-passkey-kit/issues/21)) ([cd9109f](https://github.com/bykhoda/sui-passkey-kit/commit/cd9109fbe15c5debe18912d1beb1c6f52c0c0f1b))
+
 ## [0.4.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.3.0...0.4.0) (2026-12-17)
 
 

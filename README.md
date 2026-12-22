@@ -28,7 +28,7 @@ Seedless Sui accounts on Apple platforms. SuiPasskeyKit implements the Sui passk
 <!-- x-release-please-start-version -->
 ```swift
 dependencies: [
-    .package(url: "https://github.com/bykhoda/sui-passkey-kit.git", from: "0.4.0")
+    .package(url: "https://github.com/bykhoda/sui-passkey-kit.git", from: "0.5.0")
 ]
 ```
 <!-- x-release-please-end -->
