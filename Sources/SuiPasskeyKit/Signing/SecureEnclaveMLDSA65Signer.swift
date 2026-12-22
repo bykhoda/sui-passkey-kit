@@ -27,6 +27,7 @@ public struct SecureEnclaveMLDSA65Signer: MLDSA65Signing {
     ///
     /// - Parameter accessControlFlags: What each signature requires. The default, `.userPresence`, asks for
     ///   Face ID, Touch ID or the device passcode; empty flags let the key sign without asking.
+    ///   Face ID needs `NSFaceIDUsageDescription` in the app's Info.plist; without it `.userPresence` goes straight to the passcode.
     ///   `.privateKeyUsage` is always added, and the key is usable only while the device is unlocked.
     public init(accessControlFlags: SecAccessControlCreateFlags = .userPresence) throws {
         var error: Unmanaged<CFError>?

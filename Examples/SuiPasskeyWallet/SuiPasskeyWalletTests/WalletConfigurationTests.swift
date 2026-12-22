@@ -1,3 +1,4 @@
+import Foundation
 @testable import SuiPasskeyWallet
 import Testing
 
@@ -23,5 +24,12 @@ struct WalletConfigurationTests {
     @Test("Without a relying party ID a device has no authenticator")
     func unavailableOnDevice() {
         #expect(WalletConfiguration(infoDictionary: [:], isSimulator: false).authenticator == .unavailable)
+    }
+
+    @Test("The app says why it uses Face ID, or iOS asks for the passcode instead")
+    func faceIDUsageDescription() throws {
+        let description = try #require(Bundle.main.object(forInfoDictionaryKey: "NSFaceIDUsageDescription") as? String)
+
+        #expect(!description.isEmpty)
     }
 }
