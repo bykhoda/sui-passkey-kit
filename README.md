@@ -176,7 +176,7 @@ try signature.verify(.personalMessage(message), signer: expectedAddress)
 
 ## Example app
 
-[`Examples/SuiPasskeyWallet`](Examples/SuiPasskeyWallet) is a devnet wallet for iOS that creates, recovers and funds an account and sends SUI. It runs on the simulator without a signing team, with a software authenticator in place of the passkey, and switches to real passkeys once you add your team and domain.
+[`Examples/SuiPasskeyWallet`](Examples/SuiPasskeyWallet) is a devnet wallet for iOS that creates, recovers and funds an account and sends SUI. On iOS 26 and later it also upgrades the account to a quantum-safe one that keeps its address. It runs on the simulator without a signing team, with a software authenticator in place of the passkey, and switches to real passkeys once you add your team and domain.
 
 ## Architecture
 
@@ -276,8 +276,8 @@ Releases are automated with release-please once CI passes on `main`: merging its
 
 ## Roadmap
 
-- An upgrade to a hybrid account in the example app
 - Move calls and object transfers in the transaction builder
+- Sponsored gas for the upgrade to a hybrid account
 
 ## License
 
