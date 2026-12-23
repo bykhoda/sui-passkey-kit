@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/bykhoda/sui-passkey-kit/compare/0.5.0...0.5.1) (2026-12-23)
+
+
+### Documentation
+
+* mention the account upgrade in the example app ([#26](https://github.com/bykhoda/sui-passkey-kit/issues/26)) ([81b1d14](https://github.com/bykhoda/sui-passkey-kit/commit/81b1d142551ec540d71f45fbab9347d1f56151c8))
+
 ## [0.5.0](https://github.com/bykhoda/sui-passkey-kit/compare/0.4.0...0.5.0) (2026-12-22)
 
 
